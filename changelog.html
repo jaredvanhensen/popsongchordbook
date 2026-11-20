@@ -309,6 +309,45 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.433</span>
+                    <span class="version-date">November 20, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Song Detail Modal BPM Editing &amp; Change Tracking:</strong>
+                            <ul>
+                                <li><strong>BPM Change Detection:</strong> Added <code>tempo</code> normalization and comparison to <code>checkForChanges()</code> so modifying the BPM in the Song Detail modal immediately activates change tracking and displays the Save button.</li>
+                                <li><strong>BPM Click &amp; Replace:</strong> Entering edit mode on the BPM field now automatically selects the numeric content, allowing users to type a new tempo directly without being blocked by the 3-digit length limit.</li>
+                                <li><strong>State Persistence &amp; Discard:</strong> Properly saves new tempo to the song and timeline chordData, refreshes baseline state upon saving, updates the display badge, and correctly restores original BPM if changes are discarded.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
+                    <span class="version-number">v3.432</span>
+                    <span class="version-date">November 3, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Pure Timeline Landscape Key Display &amp; Tablet Sizing:</strong>
+                            <ul>
+                                <li><strong>Song Key in Pure Timeline Header:</strong> Displayed the song's key (e.g. <code>Key: F</code>) on the top header bar on the right side in landscape Pure Timeline mode, vertically aligned with the toolbar icons row, matching the font and scale of the Artist name.</li>
+                                <li><strong>Mode-Specific Visibility:</strong> Displayed exclusively in landscape Pure Timeline mode to preserve clean layouts in full mode and portrait orientation.</li>
+                                <li><strong>Tablet Touch Button Sizing:</strong> Enlarged the scrolling timeline Minimize and Close buttons to 42px (matching the toolbar buttons like Restart and Play) with 28px glyphs for easy and reliable tapping on touch screen tablets.</li>
+                                <li><strong>Alphabet Navigation on Song List:</strong> Press any letter key (A–Z) on the Song List to jump to the first song starting with that letter, based on current sort column (Artist or Title). Articles like "The", "A", "An" are automatically skipped.</li>
+                                <li><strong>Hold R / Hold P:</strong> Random and Practice shortcuts now require a ~0.6 second hold to activate, freeing up single-tap R and P for alphabet navigation. A brief animation shows the button is being held.</li>
+                                <li><strong>ESC Clears Search &amp; Releases Focus:</strong> Pressing ESC in the Artist/Title search field clears the search and removes keyboard focus so shortcuts like arrow keys and letter navigation work again immediately.</li>
+                                <li><strong>Fixed Timeline Button Focus Outline:</strong> After closing the Scrolling Chords Timeline, the Timeline button no longer shows a distracting black focus outline on the Song Detail modal.</li>
+                                <li><strong>Collision-Based Staggering:</strong> Replaced the old hardcoded 2.5s window that was causing chord blocks to alternate high, low, and middle positions unnecessarily across the entire song. Chord blocks now strictly remain in the center line (50%) and ONLY stagger (shift up/down) when they would horizontally collide.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.430</span>
                     <span class="version-date">October 30, 2026</span>
                 </div>

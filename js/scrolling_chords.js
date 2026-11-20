@@ -85,6 +85,19 @@ if (isEmbed) {
 let midiData = null;
 let currentFileName = 'song';
 let currentSongKey = 'C';
+
+function updateKeyDisplay(key) {
+    if (key) currentSongKey = key;
+    const activeKey = currentSongKey || 'C';
+    const keyDisplay = document.getElementById('timelineKeyDisplay');
+    if (keyDisplay) {
+        keyDisplay.innerText = activeKey;
+    }
+    const pureKeyDisplay = document.getElementById('pureTimelineKeyDisplay');
+    if (pureKeyDisplay) {
+        pureKeyDisplay.textContent = `Key: ${activeKey}`;
+    }
+}
 let chords = []; // Array of { time: seconds, name: string }
 let markers = []; // Array of { time: seconds, label: string, type: 'bar'|'beat' }
 let isPlaying = false;
@@ -2282,6 +2295,7 @@ function cycleIntelligentChordZoom() {
  * Synchronizes the visual state of the compact (Pure Timeline) buttons with the global state.
  */
 function syncPureTimelineButtons() {
+    updateKeyDisplay(currentSongKey);
     const pureLyricsBtn = document.getElementById('pureLyricsBtn');
     if (pureLyricsBtn) {
         pureLyricsBtn.classList.toggle('active', lyricsEnabled);
@@ -3467,9 +3481,9 @@ function loadChordData(data) {
         artistDisplay.textContent = normalized.artist;
     }
     if (normalized.key) {
-        currentSongKey = normalized.key;
-        const keyDisplay = document.getElementById('timelineKeyDisplay');
-        if (keyDisplay) keyDisplay.innerText = currentSongKey;
+        updateKeyDisplay(normalized.key);
+    } else {
+        updateKeyDisplay(currentSongKey);
     }
 
     // Flat notation toggle auto-detection
@@ -3866,11 +3880,7 @@ function updateHUDPosition() {
 }
 
 function loadData(data, url, title, inputSuggestedChords = [], artist = '', songTitle = '', inputFullLyrics = '', inputLyrics = '', inputLyricOffset = 0, inputInstrumentMode = 'piano', key = 'C', capo = 0) {
-    if (key) currentSongKey = key;
-    const keyDisplay = document.getElementById('timelineKeyDisplay');
-    if (keyDisplay) {
-        keyDisplay.innerText = currentSongKey || 'C';
-    }
+    updateKeyDisplay(key || currentSongKey || 'C');
     if (inputInstrumentMode) {
         currentInstrumentMode = inputInstrumentMode;
         syncInstrumentModeClass();
@@ -5607,9 +5617,39 @@ function getChordTopPercent(chord) {
     return 50;
 }
 
+function getChordCollisionWidth() {
+    const existing = document.querySelector('#timeline .chord-item');
+    if (existing && existing.offsetWidth > 0) {
+        return existing.offsetWidth;
+    }
+    const isLandscape = document.body.classList.contains('is-mobile-landscape');
+    const isPhone = isLandscape && window.innerHeight < 550;
+    const isTablet = isLandscape && !isPhone && window.innerWidth <= 1024;
+    
+    let baseWidth = 64;
+    if (isLandscape) {
+        if (isPhone) baseWidth = 44;
+        else if (isTablet) baseWidth = 64;
+        else baseWidth = 66;
+    } else {
+        const isPortrait = document.body.classList.contains('is-portrait') || (window.innerHeight >= window.innerWidth);
+        const isMobileView = document.body.classList.contains('is-mobile-view') || window.innerWidth <= 768;
+        if (isPortrait && isMobileView) {
+            baseWidth = 40;
+        } else {
+            baseWidth = 60;
+        }
+    }
+    const multiplier = (typeof getChordZoomMultiplier === 'function' && window.chordZoomLevel !== undefined)
+        ? getChordZoomMultiplier(window.chordZoomLevel)
+        : 1.0;
+    return baseWidth * multiplier;
+}
+
 /**
  * Pre-calculates vertical offsets for chords to prevent overlaps during fast changes.
- * Supports multi-tier staggering (UP, DOWN, MID) so 3+ quick chords never occlude each other.
+ * ONLY staggers (shifts UP / DOWN) when chords would otherwise collide horizontally.
+ * When chords have sufficient horizontal space, they stay in the default center line.
  */
 function determineStaggerPositions() {
     if (!chords || chords.length === 0) return;
@@ -5618,9 +5658,13 @@ function determineStaggerPositions() {
     // This allows chords to visually "pass" each other without swapping DOM elements
     const sortedChords = [...chords].sort((a, b) => a.time - b.time);
 
-    const THRESHOLD = 2.5; // Seconds
+    const chordWidth = (typeof getChordCollisionWidth === 'function') ? getChordCollisionWidth() : 64;
+    const safetyGap = 8; // px margin between chord boxes to prevent visual crowding
+    const minRequiredGapPx = chordWidth + safetyGap;
+    const pps = (typeof PIXELS_PER_SECOND === 'number' && isFinite(PIXELS_PER_SECOND)) ? PIXELS_PER_SECOND : 100;
+    const thresholdSec = minRequiredGapPx / pps;
 
-    // Build contiguous clusters of chords that are close together
+    // Build contiguous clusters of chords that actually collide horizontally
     const clusters = [];
     let currentCluster = [];
 
@@ -5628,7 +5672,7 @@ function determineStaggerPositions() {
         const chord = sortedChords[i];
         const prevChord = i > 0 ? sortedChords[i - 1] : null;
 
-        if (prevChord && (chord.time - prevChord.time < THRESHOLD)) {
+        if (prevChord && (chord.time - prevChord.time < thresholdSec)) {
             currentCluster.push(chord);
         } else {
             if (currentCluster.length > 0) {
@@ -5643,18 +5687,20 @@ function determineStaggerPositions() {
 
     clusters.forEach(cluster => {
         if (cluster.length === 1) {
+            // No collision: stays strictly on the default middle/center line
             cluster[0].staggerTier = 'center';
             cluster[0].yOffset = -50;
         } else if (cluster.length === 2) {
+            // Exactly 2 colliding chords: first shifts UP, second shifts DOWN
             cluster[0].staggerTier = 'up';
             cluster[0].yOffset = -72;
             cluster[1].staggerTier = 'down';
             cluster[1].yOffset = -25;
         } else {
-            // 3 or more chords in rapid sequence (e.g. Africa: A, G#m, C#m)
-            // Cycle: UP -> DOWN -> MID -> UP -> DOWN -> MID...
-            const tierSequence = ['up', 'down', 'mid'];
-            const offsetSequence = [-72, -25, -48];
+            // 3 or more chords in rapid sequence that collide horizontally:
+            // Cycle: UP -> DOWN -> CENTER -> UP -> DOWN -> CENTER...
+            const tierSequence = ['up', 'down', 'center'];
+            const offsetSequence = [-72, -25, -50];
             for (let k = 0; k < cluster.length; k++) {
                 const seqIdx = k % 3;
                 cluster[k].staggerTier = tierSequence[seqIdx];

@@ -10233,32 +10233,32 @@ div.song-detail-practice-controls {
 .scrolling-chords-btn-group {
     position: absolute;
     top: 10px;
-    right: 8px; /* Slightly closer to edge */
+    right: 12px;
     display: flex;
     flex-direction: row;
-    gap: 4px; /* Reduced gap */
+    gap: 8px;
     z-index: 2002;
     pointer-events: auto;
 }
-
-
 
 .scrolling-chords-close-btn,
 .scrolling-chords-minimize-btn {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    font-size: 24px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    font-size: 28px;
     font-weight: 400;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #94a3b8;
-    transition: background 0.2s, color 0.2s;
+    color: #64748b;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
     line-height: 1;
     padding: 0;
 }
@@ -10266,13 +10266,18 @@ div.song-detail-practice-controls {
 .scrolling-chords-close-btn:hover {
     background: white;
     color: #ef4444;
-    transform: scale(1.1);
+    transform: scale(1.08);
 }
 
 .scrolling-chords-minimize-btn:hover {
     background: white;
     color: #3b82f6;
-    transform: scale(1.1);
+    transform: scale(1.08);
+}
+
+.scrolling-chords-close-btn:active,
+.scrolling-chords-minimize-btn:active {
+    transform: scale(0.95);
 }
 
 /* Pulsing green dot on the Timeline button when minimized */
@@ -10329,16 +10334,14 @@ div.song-detail-practice-controls {
         border-radius: 15px;
     }
 
-    .scrolling-chords-minimize-btn {
-        display: none !important;
-    }
-
+    .scrolling-chords-minimize-btn,
     .scrolling-chords-close-btn {
-        width: 28px;
-        height: 28px;
-        font-size: 16px;
-        top: 5px;
-        right: 5px;
+        display: flex !important;
+        width: 42px !important;
+        height: 42px !important;
+        min-width: 42px !important;
+        min-height: 42px !important;
+        font-size: 28px !important;
     }
 }
 
@@ -10942,29 +10945,31 @@ div.song-detail-practice-controls {
 }
 
 .scrolling-chords-btn-group {
-    right: 8px; /* Consistent with line 9604 */
-    gap: 4px;
+    right: 12px;
+    gap: 8px;
 }
 
 .scrolling-chords-close-btn,
 .scrolling-chords-minimize-btn {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 400;
     line-height: 1;
     padding: 0;
     cursor: pointer;
     border-radius: 50%;
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 100;
-    color: #94a3b8;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    transition: background 0.2s, color 0.2s;
+    color: #64748b;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    transition: background 0.2s, color 0.2s, transform 0.2s;
 }
 
 .scrolling-chords-close-btn:hover {
@@ -13381,3 +13386,23 @@ body.theme-high-contrast .stats-chart-label {
 
 
 
+
+/* ── Hold-to-activate visual feedback for R (Random) and P (Practice) ──────── */
+#randomSongBtn.hold-pending,
+#practiceRandomBtn.hold-pending {
+    animation: hold-pulse 0.6s linear forwards;
+    outline: 2px solid rgba(255, 255, 255, 0.5);
+    outline-offset: 2px;
+}
+
+@keyframes hold-pulse {
+    0%   { transform: scale(1);    opacity: 1; }
+    50%  { transform: scale(0.93); opacity: 0.75; }
+    100% { transform: scale(1);    opacity: 1; }
+}
+
+/* ── Suppress focus outline on Timeline button after programmatic focus/blur ── */
+#songDetailScrollingChordsBtn:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+}

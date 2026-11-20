@@ -3316,6 +3316,10 @@ class SongDetailModal {
             nextElement = this.artistElement;
         } else if (nextField === 'title') {
             nextElement = this.titleElement;
+        } else if (nextField === 'key') {
+            nextElement = this.keyDisplay;
+        } else if (nextField === 'tempo') {
+            nextElement = this.bpmDisplay;
         } else {
             // Section field
             const section = this.sections[nextField];
@@ -3418,7 +3422,7 @@ class SongDetailModal {
 
                 // Select all text if it's a single line field (artist, title)
                 // Also handle placeholder text
-                if (element === this.artistElement || element === this.titleElement) {
+                if (element === this.artistElement || element === this.titleElement || element === this.keyDisplay || element === this.bpmDisplay) {
                     // If element is empty, don't select anything (just focus for editing)
                     if (element.textContent.trim() === '') {
                         // Just focus, cursor will be at start
@@ -3599,6 +3603,7 @@ class SongDetailModal {
             bridgeTitle: (data.bridgeTitle || '').trim(),
             bridgeCue: (data.bridgeCue || '').trim(),
             key: (data.key || '').trim(),
+            tempo: (data.tempo !== undefined && data.tempo !== null && String(data.tempo).trim() !== '' && !isNaN(Number(data.tempo))) ? String(Math.round(Number(data.tempo))) : '',
             fullLyrics: (data.fullLyrics || '').trim(),
             patchDetails: (data.patchDetails || '').trim(),
             practiceCount: (data.practiceCount || '').trim(),
@@ -3937,14 +3942,15 @@ class SongDetailModal {
             updates.key = this.keyDisplay.textContent.trim();
         }
         if (this.bpmDisplay) {
-            const newTempo = this.bpmDisplay.textContent.trim();
+            const newTempoText = this.bpmDisplay.textContent.trim();
+            const newTempo = newTempoText ? parseInt(newTempoText, 10) : '';
             updates.tempo = newTempo;
 
             // Sync with chordData if it exists to ensure timeline matches
             const song = this.songManager.getSongById(this.currentSongId);
             if (song && song.chordData) {
                 // We create a copy of chordData to avoid direct mutation before save
-                updates.chordData = { ...song.chordData, tempo: newTempo };
+                updates.chordData = { ...song.chordData, tempo: newTempo ? newTempo : null };
             }
         }
         if (this.fullLyricsInput) {
@@ -4005,6 +4011,7 @@ class SongDetailModal {
                 bridgeTitle: savedSong.bridgeTitle || 'Block 4',
                 bridgeCue: savedSong.bridgeCue || '',
                 key: savedSong.key || '',
+                tempo: savedSong.tempo || (savedSong.chordData ? savedSong.chordData.tempo : '') || '',
                 fullLyrics: savedSong.fullLyrics || '',
                 patchDetails: savedSong.patchDetails || '',
                 practiceCount: savedSong.practiceCount || '',
@@ -4080,6 +4087,7 @@ class SongDetailModal {
         // Update relevant UI parts
         this.updateYouTubeButton();
         this.updateKeyDisplay();
+        this.updateBpmDisplay();
     }
 
     showUnsavedChangesDialog() {
@@ -4259,9 +4267,10 @@ class SongDetailModal {
             window.appInstance.popModalState('scrollingChords');
         }
 
-        // 3. Restore focus
+        // 3. Restore focus (blur immediately so no outline appears on the timeline button)
         if (this.scrollingChordsBtn) {
-            this.scrollingChordsBtn.focus();
+            this.scrollingChordsBtn.focus({ preventScroll: true });
+            this.scrollingChordsBtn.blur();
         } else {
             window.focus();
         }
@@ -6081,6 +6090,11 @@ class SongDetailModal {
         if (this.keyDisplay) {
             this.keyDisplay.textContent = this.originalSongData.key || '';
             this.updateKeyDisplay(); // To handle badge visibility
+        }
+        if (this.bpmDisplay) {
+            const origTempo = this.originalSongData.tempo || '';
+            this.bpmDisplay.textContent = origTempo ? Math.round(Number(origTempo)) : '';
+            this.updateBpmDisplay();
         }
 
         // Restore Full Lyrics in UI

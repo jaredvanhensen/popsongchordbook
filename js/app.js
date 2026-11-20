@@ -2046,7 +2046,7 @@ class App {
                 searchInput.value = '';
                 this.searchTerm = '';
                 this.loadAndRender();
-                searchInput.focus();
+                searchInput.blur();
                 toggleClearButton();
             });
         }
@@ -2054,6 +2054,7 @@ class App {
         // Clear search on Escape key, or navigate results on ArrowDown / Enter
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                e.preventDefault();
                 searchInput.value = '';
                 this.searchTerm = '';
                 this.loadAndRender();
@@ -3014,27 +3015,35 @@ class App {
 
             const key = e.key;
 
-            // 1. 'R' or 'r': Random button
+            // 1. 'R' or 'r': Random button (HOLD ~600ms to activate)
             if (key === 'r' || key === 'R') {
+                if (e.repeat) return; // ignore key-repeat
                 e.preventDefault();
+                this._holdTimers = this._holdTimers || {};
+                clearTimeout(this._holdTimers['r']);
                 const randomBtn = document.getElementById('randomSongBtn');
-                if (randomBtn) {
-                    randomBtn.click();
-                } else {
-                    this.openRandomSong();
-                }
+                if (randomBtn) randomBtn.classList.add('hold-pending');
+                this._holdTimers['r'] = setTimeout(() => {
+                    delete this._holdTimers['r'];
+                    if (randomBtn) randomBtn.classList.remove('hold-pending');
+                    if (randomBtn) { randomBtn.click(); } else { this.openRandomSong(); }
+                }, 600);
                 return;
             }
 
-            // 2. 'P' or 'p': Practice button
+            // 2. 'P' or 'p': Practice button (HOLD ~600ms to activate)
             if (key === 'p' || key === 'P') {
+                if (e.repeat) return; // ignore key-repeat
                 e.preventDefault();
+                this._holdTimers = this._holdTimers || {};
+                clearTimeout(this._holdTimers['p']);
                 const practiceBtn = document.getElementById('practiceRandomBtn');
-                if (practiceBtn) {
-                    practiceBtn.click();
-                } else {
-                    this.openPracticeRandomSong();
-                }
+                if (practiceBtn) practiceBtn.classList.add('hold-pending');
+                this._holdTimers['p'] = setTimeout(() => {
+                    delete this._holdTimers['p'];
+                    if (practiceBtn) practiceBtn.classList.remove('hold-pending');
+                    if (practiceBtn) { practiceBtn.click(); } else { this.openPracticeRandomSong(); }
+                }, 600);
                 return;
             }
 
@@ -3113,6 +3122,50 @@ class App {
                     this.navigateToSong(currentHighlightedRow.dataset.id, false);
                 }
                 return;
+            }
+
+            // 6. Letter key (A-Z): jump to first song starting with that letter
+            //    R and P are consumed above by hold-timer logic, so they won't reach here.
+            if (key.length === 1 && /^[a-zA-Z]$/.test(key)) {
+                e.preventDefault();
+                const letter = key.toLowerCase();
+                const sortCol = (this.sorter && this.sorter.getCurrentSort && this.sorter.getCurrentSort().column) || 'title';
+                const cellSelector = (sortCol === 'artist') ? '.artist-cell' : '.title-cell';
+                const allRows = Array.from(document.querySelectorAll('#songsTableBody tr.song-row'));
+                const targetRow = allRows.find(row => {
+                    const text = (row.querySelector(cellSelector)?.textContent || '').trim().toLowerCase();
+                    // Skip leading articles so 'The Beatles' sorts under B
+                    const normalized = text.replace(/^(the |a |an )\s*/i, '');
+                    return normalized.startsWith(letter);
+                });
+                if (targetRow) {
+                    this.highlightSongRow(targetRow);
+                }
+                return;
+            }
+        });
+
+        // Cancel R/P hold timers on keyup — quick tap does NOT trigger Random/Practice
+        document.addEventListener('keyup', (e) => {
+            const songsTable = document.getElementById('songsTable');
+            if (!songsTable) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            this._holdTimers = this._holdTimers || {};
+            if (e.key === 'r' || e.key === 'R') {
+                if (this._holdTimers['r']) {
+                    clearTimeout(this._holdTimers['r']);
+                    delete this._holdTimers['r'];
+                    const btn = document.getElementById('randomSongBtn');
+                    if (btn) btn.classList.remove('hold-pending');
+                }
+            }
+            if (e.key === 'p' || e.key === 'P') {
+                if (this._holdTimers['p']) {
+                    clearTimeout(this._holdTimers['p']);
+                    delete this._holdTimers['p'];
+                    const btn = document.getElementById('practiceRandomBtn');
+                    if (btn) btn.classList.remove('hold-pending');
+                }
             }
         });
     }
