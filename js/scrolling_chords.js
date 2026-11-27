@@ -7062,6 +7062,231 @@ function copySelectedMapChords(customStartIdx, customEndIdx) {
     }
 }
 
+
+// --- SONG MAP CHORD BLOCK COPY HELPERS ---
+function getMapBlockInfo(blockIdx) {
+    const defaultTypes = ['verse', 'chorus', 'pre-chorus', 'bridge'];
+    const defaultNames = ['Block 1', 'Block 2', 'Block 3', 'Block 4'];
+    const group = (Array.isArray(suggestedChords) && suggestedChords[blockIdx]) ? suggestedChords[blockIdx] : null;
+    const type = (group && group.type) ? group.type : defaultTypes[blockIdx];
+    const title = (group && group.section) ? group.section : defaultNames[blockIdx];
+    const chords = (group && group.chords) ? group.chords : [];
+    const hasChords = chords.length > 0;
+    return { group, type, title, chords, hasChords };
+}
+
+function getSelectedMapChordsData() {
+    let start = mapSelectionState.active ? mapSelectionState.startIdx : -1;
+    let end = mapSelectionState.active ? (mapSelectionState.endIdx !== -1 ? mapSelectionState.endIdx : mapSelectionState.startIdx) : -1;
+
+    if (start === -1 || !chords || chords.length === 0) {
+        return null;
+    }
+
+    const minIdx = Math.max(0, Math.min(start, end));
+    const maxIdx = Math.min(chords.length - 1, Math.max(start, end));
+    const selectedSlice = chords.slice(minIdx, maxIdx + 1);
+
+    if (selectedSlice.length === 0) return null;
+
+    // Base chords for saving in concert pitch
+    const rawChords = selectedSlice.map(c => {
+        if (!c || !c.name) return '';
+        if (typeof simplifyChordsMode !== 'undefined' && simplifyChordsMode) {
+            return simplifyChord(c.name);
+        }
+        return c.name;
+    }).filter(Boolean);
+
+    // Display chords for preview / prompt
+    const displayChords = selectedSlice.map(c => simplifyDisplayName(c.name || '')).filter(Boolean);
+
+    return {
+        selectedSlice,
+        textToSave: rawChords.join(' '),
+        displayText: displayChords.join(' ')
+    };
+}
+
+function copySelectedMapChordsToBlock(blockIdx) {
+    const data = getSelectedMapChordsData();
+    if (!data || !data.textToSave) {
+        showMapToast('Select chords first to copy');
+        return;
+    }
+
+    const block = getMapBlockInfo(blockIdx);
+    const preview = data.displayText.length > 28 ? data.displayText.slice(0, 28) + '...' : data.displayText;
+
+    // Hide context menu immediately if open
+    hideMapContextMenu();
+
+    const doCopy = () => {
+        // 1. Post to parent (SongDetailModal) to persist in database & sync modal inputs
+        if (window.parent && typeof window.parent.postMessage === 'function') {
+            window.parent.postMessage({
+                type: 'updateChordBlock',
+                sectionType: block.type,
+                text: data.textToSave,
+                title: block.title
+            }, '*');
+        }
+
+        // 2. Immediately update local suggestedChords array so timeline reflects changes instantly
+        if (Array.isArray(suggestedChords)) {
+            if (!suggestedChords[blockIdx]) {
+                suggestedChords[blockIdx] = { section: block.title, type: block.type, chords: [] };
+            }
+            suggestedChords[blockIdx].chords = data.textToSave ? data.textToSave.split(/\s+/).filter(Boolean) : [];
+            try {
+                renderSuggestedChords(suggestedChords);
+            } catch (e) {
+                console.warn('Could not re-render suggested chords locally:', e);
+            }
+        }
+
+        // 3. Close menus and show feedback
+        hideMapLabelPicker();
+        showMapToast('✅ Copied to ' + block.title + ': ' + preview);
+    };
+
+    if (block.hasChords) {
+        if (!window.confirmationModal && typeof ConfirmationModal === 'function') {
+            window.confirmationModal = new ConfirmationModal();
+        }
+
+        if (window.confirmationModal) {
+            const blockColors = ['#3b82f6', '#f59e0b', '#10b981', '#a855f7'];
+            const blockColor = blockColors[blockIdx] || '#6366f1';
+            const currentChordsStr = block.chords.map(c => typeof simplifyDisplayName === 'function' ? simplifyDisplayName(c) : c).join(' ');
+
+            const messageHtml = `
+                <div style="font-size: 0.95rem; color: #334155; line-height: 1.5; margin-bottom: 12px; text-align: left;">
+                    Overwrite <span style="display: inline-flex; align-items: center; font-weight: 700; color: #1e293b; background: #f1f5f9; padding: 2px 8px; border-radius: 6px; border-left: 3px solid ${blockColor};">
+                        ${block.title}
+                    </span> with selected chords?
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left;">
+                    ${currentChordsStr ? `
+                        <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; color: #9f1239;">
+                            <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #e11d48; letter-spacing: 0.5px; margin-bottom: 3px; font-family: system-ui, -apple-system, sans-serif;">Current Chords</div>
+                            <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; word-break: break-word;">${currentChordsStr}</div>
+                        </div>
+                    ` : ''}
+                    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; color: #166534;">
+                        <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #16a34a; letter-spacing: 0.5px; margin-bottom: 3px; font-family: system-ui, -apple-system, sans-serif;">New Selected Chords</div>
+                        <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; color: #15803d; word-break: break-word;">${data.displayText}</div>
+                    </div>
+                </div>
+            `;
+
+            window.confirmationModal.show(
+                'Overwrite Pattern Chords',
+                messageHtml,
+                doCopy,
+                null,
+                'Overwrite',
+                'Cancel',
+                'warning'
+            );
+            return;
+        }
+
+        const confirmed = window.confirm('Overwrite "' + block.title + '" with selected chords?\n\nChords: ' + preview);
+        if (!confirmed) return;
+    }
+
+    doCopy();
+}
+
+function showSongMapContextMenu(x, y) {
+    let menu = document.getElementById('songMapContextMenu');
+    if (!menu) {
+        menu = document.createElement('div');
+        menu.id = 'songMapContextMenu';
+        menu.className = 'song-map-context-menu';
+        document.body.appendChild(menu);
+
+        // Global dismiss on click outside or Escape
+        document.addEventListener('pointerdown', (e) => {
+            const m = document.getElementById('songMapContextMenu');
+            if (m && !m.classList.contains('hidden') && !m.contains(e.target)) {
+                hideMapContextMenu();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                hideMapContextMenu();
+            }
+        });
+    }
+
+    // Hide label picker so it doesn't collide
+    const picker = document.getElementById('mapLabelPicker');
+    if (picker) picker.classList.add('hidden');
+
+    // Build Menu Content
+    menu.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'song-map-context-menu-header';
+    header.textContent = 'Selected Chords';
+    menu.appendChild(header);
+
+    // 1. Copy to Clipboard
+    const clipBtn = document.createElement('button');
+    clipBtn.className = 'song-map-context-menu-item';
+    clipBtn.type = 'button';
+    clipBtn.innerHTML = '<span class="menu-item-icon">📋</span><span class="menu-item-text">Copy to Clipboard</span>';
+    clipBtn.onclick = (e) => {
+        e.stopPropagation();
+        hideMapContextMenu();
+        copySelectedMapChords();
+    };
+    menu.appendChild(clipBtn);
+
+    const divider = document.createElement('div');
+    divider.className = 'song-map-context-menu-divider';
+    menu.appendChild(divider);
+
+    // 2. Copy to Chord Blocks 1-4
+    for (let i = 0; i < 4; i++) {
+        const info = getMapBlockInfo(i);
+        const itemBtn = document.createElement('button');
+        itemBtn.className = 'song-map-context-menu-item';
+        itemBtn.type = 'button';
+        itemBtn.innerHTML = '<span class="menu-item-badge badge-' + (i + 1) + '"></span><span class="menu-item-text">Copy to Block ' + (i + 1) + ': <strong>' + info.title + '</strong></span>';
+        itemBtn.onclick = (e) => {
+            e.stopPropagation();
+            copySelectedMapChordsToBlock(i);
+        };
+        menu.appendChild(itemBtn);
+    }
+
+    menu.classList.remove('hidden');
+
+    // Position smartly within viewport
+    const menuWidth = 240;
+    const menuHeight = 220;
+    let posX = x;
+    let posY = y;
+    if (posX + menuWidth > window.innerWidth - 10) {
+        posX = window.innerWidth - menuWidth - 10;
+    }
+    if (posY + menuHeight > window.innerHeight - 10) {
+        posY = window.innerHeight - menuHeight - 10;
+    }
+    menu.style.left = Math.max(10, posX) + 'px';
+    menu.style.top = Math.max(10, posY) + 'px';
+}
+
+function hideMapContextMenu() {
+    const menu = document.getElementById('songMapContextMenu');
+    if (menu) {
+        menu.classList.add('hidden');
+    }
+}
+
 // Event Listeners for Song Map
 if (document.getElementById('songMapBtn')) {
     document.getElementById('songMapBtn').addEventListener('click', openSongMap);
@@ -7487,6 +7712,7 @@ if (document.getElementById('closeSongMapBtn')) {
 }
 
 function _forceCloseSongMap() {
+    hideMapContextMenu();
     const overlay = document.getElementById('songMapOverlay');
     if (overlay) overlay.classList.add('hidden');
 
@@ -7692,11 +7918,11 @@ function populateSongMap() {
             const maxIdx = mapSelectionState.active ? Math.max(mapSelectionState.startIdx, mapSelectionState.endIdx !== -1 ? mapSelectionState.endIdx : mapSelectionState.startIdx) : -1;
 
             if (mapSelectionState.active && index >= minIdx && index <= maxIdx) {
-                copySelectedMapChords();
+                showSongMapContextMenu(e.clientX, e.clientY);
             } else {
                 mapSelectionState = { active: true, startIdx: index, endIdx: index };
                 updateMapSelectionUI();
-                copySelectedMapChords(index, index);
+                showSongMapContextMenu(e.clientX, e.clientY);
             }
         });
 
@@ -7742,6 +7968,7 @@ function updateMapSelectionUI() {
 }
 
 function handleMapChordClick(index) {
+    hideMapContextMenu();
     if (!mapSelectionState.active || mapSelectionState.startIdx === -1) {
         // State 1: First click. Establish anchor.
         mapSelectionState = { active: true, startIdx: index, endIdx: index };
@@ -7868,6 +8095,50 @@ function showMapLabelPicker() {
 
     picker.appendChild(pillContainer);
 
+    // Single compact row: Copy to Block 1, 2, 3, 4
+    const copyBlocksRow = document.createElement('div');
+    copyBlocksRow.className = 'map-label-copy-blocks-row';
+
+    const rowLabel = document.createElement('span');
+    rowLabel.className = 'map-label-copy-blocks-label';
+    rowLabel.textContent = 'Copy to Block:';
+    copyBlocksRow.appendChild(rowLabel);
+
+    const blockButtonsContainer = document.createElement('div');
+    blockButtonsContainer.className = 'map-label-copy-blocks-btns';
+
+    for (let i = 0; i < 4; i++) {
+        const info = getMapBlockInfo(i);
+        const blockBtn = document.createElement('button');
+        blockBtn.className = 'map-label-block-copy-btn block-btn-' + (i + 1);
+        blockBtn.type = 'button';
+        blockBtn.title = 'Copy selected chords to Block ' + (i + 1) + ': ' + info.title;
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'map-block-num';
+        numSpan.textContent = '' + (i + 1);
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'map-block-name';
+        nameSpan.textContent = info.title || ('Block ' + (i + 1));
+
+        blockBtn.appendChild(numSpan);
+        blockBtn.appendChild(nameSpan);
+
+        blockBtn.onclick = (e) => {
+            e.stopPropagation();
+            copySelectedMapChordsToBlock(i);
+        };
+        blockBtn.onpointerdown = (e) => {
+            e.stopPropagation();
+        };
+
+        blockButtonsContainer.appendChild(blockBtn);
+    }
+
+    copyBlocksRow.appendChild(blockButtonsContainer);
+    picker.appendChild(copyBlocksRow);
+
     const inputContainer = document.createElement('div');
     inputContainer.className = 'map-label-input-container';
 
@@ -7900,6 +8171,7 @@ function showMapLabelPicker() {
 }
 
 function hideMapLabelPicker() {
+    hideMapContextMenu();
     const picker = document.getElementById('mapLabelPicker');
     if (picker) picker.classList.add('hidden');
     mapSelectionState = { active: false, startIdx: -1, endIdx: -1 };

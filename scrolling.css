@@ -2941,6 +2941,11 @@ body:not(.edit-mode-active) .chord-toolbar-group.empty-group {
     box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2) !important;
 }
 
+.confirmation-modal .btn-warning:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(245, 158, 11, 0.3) !important;
+}
+
 /* Save Toast Notification */
 .save-toast {
     position: fixed;
@@ -4958,13 +4963,13 @@ body.ctrl-held .chord-item {
     transform: translateX(-50%);
     background: #ffffff;
     border-radius: 16px;
-    padding: 24px;
+    padding: 16px 20px;
     box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
     z-index: 10001;
     border: 1px solid rgba(0, 0, 0, 0.1);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 12px;
     max-width: 90%;
     width: 480px;
     pointer-events: auto;
@@ -5166,6 +5171,215 @@ body.ctrl-held .chord-item {
 .map-label-custom-btn:hover {
     background: #4f46e5;
 }
+
+/* Compact 1-line Copy to Block Row */
+.map-label-copy-blocks-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 5px 8px;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.map-label-copy-blocks-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.map-label-copy-blocks-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+
+.map-label-block-copy-btn {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 6px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-decoration: none;
+    user-select: none;
+}
+
+.map-label-block-copy-btn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.map-label-block-copy-btn:active {
+    transform: translateY(0);
+}
+
+.map-label-block-copy-btn .map-block-num {
+    font-weight: 800;
+    font-size: 0.74rem;
+    color: #475569;
+    flex-shrink: 0;
+}
+
+.map-label-block-copy-btn .map-block-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+}
+
+/* Distinct color accents matching the 4 blocks */
+.map-label-block-copy-btn.block-btn-1 {
+    border-left: 3px solid #3b82f6; /* Blue / Verse */
+}
+.map-label-block-copy-btn.block-btn-2 {
+    border-left: 3px solid #f59e0b; /* Amber / Chorus */
+}
+.map-label-block-copy-btn.block-btn-3 {
+    border-left: 3px solid #10b981; /* Green / PreChorus */
+}
+.map-label-block-copy-btn.block-btn-4 {
+    border-left: 3px solid #a855f7; /* Purple / Bridge */
+}
+
+@media (max-width: 600px) {
+    .map-label-copy-blocks-row {
+        gap: 6px;
+        padding: 4px 6px;
+    }
+    .map-label-copy-blocks-label {
+        font-size: 0.65rem;
+    }
+    .map-label-block-copy-btn {
+        height: 26px;
+        padding: 0 4px;
+    }
+    .map-label-block-copy-btn .map-block-name {
+        display: none; /* Keep strictly on 1 line on narrow screens */
+    }
+}
+
+/* SongMap Right-Click Context Menu */
+.song-map-context-menu {
+    position: fixed;
+    z-index: 10005;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    padding: 6px;
+    min-width: 220px;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    pointer-events: auto;
+    user-select: none;
+    animation: mapContextMenuFadeIn 0.15s ease-out;
+}
+
+@keyframes mapContextMenuFadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.song-map-context-menu.hidden {
+    display: none !important;
+}
+
+.song-map-context-menu-header {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 5px 8px 3px;
+}
+
+.song-map-context-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.12s ease;
+    box-sizing: border-box;
+}
+
+.song-map-context-menu-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.song-map-context-menu-item:active {
+    background: #e2e8f0;
+}
+
+.song-map-context-menu-item .menu-item-icon {
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+}
+
+.song-map-context-menu-item .menu-item-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.song-map-context-menu-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 4px 6px;
+}
+
+.menu-item-badge {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    flex-shrink: 0;
+}
+.menu-item-badge.badge-1 { background: #3b82f6; }
+.menu-item-badge.badge-2 { background: #f59e0b; }
+.menu-item-badge.badge-3 { background: #10b981; }
+.menu-item-badge.badge-4 { background: #a855f7; }
 
 /* Green Category: Song Map */
 #songMapBtn:not(:disabled) {
