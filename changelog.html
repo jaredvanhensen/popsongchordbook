@@ -309,6 +309,22 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.437</span>
+                    <span class="version-date">December 3, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Landing Page Speed Optimization:</strong>
+                            <ul>
+                                <li><strong>WebP Image Conversion:</strong> Converted all 14 landing-page images on <code>index.html</code> to WebP (reducing total image payload from 6.63 MB to 0.63 MB, a 91% reduction) with <code>decoding="async"</code>.</li>
+                                <li><strong>Non-Blocking Head Script:</strong> Added <code>defer</code> to <code>smart-app-banner.js</code> in <code>&lt;head&gt;</code> so it no longer blocks initial page render.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.436</span>
                     <span class="version-date">December 3, 2026</span>
                 </div>
