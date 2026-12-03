@@ -309,6 +309,22 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.438</span>
+                    <span class="version-date">December 3, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Non-Blocking CSS &amp; Deferred Scripts on Landing Page:</strong>
+                            <ul>
+                                <li>Made <code>styles.css</code> (300.7 KB) and Google Fonts stylesheet non-blocking on <code>index.html</code> for faster First Contentful Paint.</li>
+                                <li>Added <code>defer</code> to all 32 script tags on <code>index.html</code> so they download in parallel without blocking rendering.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.437</span>
                     <span class="version-date">December 3, 2026</span>
                 </div>

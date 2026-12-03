@@ -150,8 +150,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=3.324">
+        rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="styles.css?v=3.324" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="styles.css?v=3.324"></noscript>
     <link rel="stylesheet" href="landing.css?v=3.324">
     <style>
         /* =============================================
@@ -2344,40 +2346,40 @@
 
 
     <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check-compat.js" defer></script>
 
     <!-- Firebase Config -->
-    <script src="js/config/firebase-config.js?v=3.325"></script>
-    <script src="js/models/SongManager.js?v=3.325"></script>
-    <script src="js/models/SetlistManager.js?v=3.325"></script>
-    <script src="js/utils/Sorter.js?v=3.325"></script>
-    <script src="js/utils/ChordDetector.js?v=3.325"></script>
-    <script src="js/utils/KeyDetector.js?v=3.325"></script>
-    <script src="js/utils/FirebaseManager.js?v=3.325"></script>
-    <script src="js/utils/PianoAudioPlayer.js?v=3.325"></script>
-    <script src="js/ui/ChordModal.js?v=3.325"></script>
-    <script src="js/ui/SongDetailModal.js?v=3.433"></script>
-    <script src="js/ui/TableRenderer.js?v=3.325"></script>
-    <script src="js/ui/ChordDetectorOverlay.js?v=3.325"></script>
-    <script src="js/ui/PianoChordOverlay.js?v=3.325"></script>
-    <script src="js/ui/ChordFinderModal.js?v=3.325"></script>
-    <script src="js/ui/ChordProgressionEditor.js?v=3.325"></script>
-    <script src="js/data/GuitarChordDatabase.js?v=3.325"></script>
-    <script src="js/utils/GuitarRenderer.js?v=3.325"></script>
-    <script src="js/ui/GuitarChordOverlay.js?v=3.325"></script>
-    <script src="js/data/UkuleleChordDatabase.js?v=3.325"></script>
-    <script src="js/utils/UkuleleRenderer.js?v=3.325"></script>
-    <script src="js/ui/UkuleleChordOverlay.js?v=3.325"></script>
-    <script src="js/utils/ChordParser.js?v=3.325"></script>
-    <script src="js/ui/AuthModal.js?v=3.325"></script>
-    <script src="js/ui/ProfileModal.js?v=3.325"></script>
-    <script src="js/ui/ShareSongsModal.js?v=3.325"></script>
-    <script src="js/ui/AcceptSongsModal.js?v=3.325"></script>
-    <script src="js/ui/ConfirmationModal.js?v=3.325"></script>
-    <script src="js/app.js?v=3.325"></script>
+    <script src="js/config/firebase-config.js?v=3.325" defer></script>
+    <script src="js/models/SongManager.js?v=3.325" defer></script>
+    <script src="js/models/SetlistManager.js?v=3.325" defer></script>
+    <script src="js/utils/Sorter.js?v=3.325" defer></script>
+    <script src="js/utils/ChordDetector.js?v=3.325" defer></script>
+    <script src="js/utils/KeyDetector.js?v=3.325" defer></script>
+    <script src="js/utils/FirebaseManager.js?v=3.325" defer></script>
+    <script src="js/utils/PianoAudioPlayer.js?v=3.325" defer></script>
+    <script src="js/ui/ChordModal.js?v=3.325" defer></script>
+    <script src="js/ui/SongDetailModal.js?v=3.433" defer></script>
+    <script src="js/ui/TableRenderer.js?v=3.325" defer></script>
+    <script src="js/ui/ChordDetectorOverlay.js?v=3.325" defer></script>
+    <script src="js/ui/PianoChordOverlay.js?v=3.325" defer></script>
+    <script src="js/ui/ChordFinderModal.js?v=3.325" defer></script>
+    <script src="js/ui/ChordProgressionEditor.js?v=3.325" defer></script>
+    <script src="js/data/GuitarChordDatabase.js?v=3.325" defer></script>
+    <script src="js/utils/GuitarRenderer.js?v=3.325" defer></script>
+    <script src="js/ui/GuitarChordOverlay.js?v=3.325" defer></script>
+    <script src="js/data/UkuleleChordDatabase.js?v=3.325" defer></script>
+    <script src="js/utils/UkuleleRenderer.js?v=3.325" defer></script>
+    <script src="js/ui/UkuleleChordOverlay.js?v=3.325" defer></script>
+    <script src="js/utils/ChordParser.js?v=3.325" defer></script>
+    <script src="js/ui/AuthModal.js?v=3.325" defer></script>
+    <script src="js/ui/ProfileModal.js?v=3.325" defer></script>
+    <script src="js/ui/ShareSongsModal.js?v=3.325" defer></script>
+    <script src="js/ui/AcceptSongsModal.js?v=3.325" defer></script>
+    <script src="js/ui/ConfirmationModal.js?v=3.325" defer></script>
+    <script src="js/app.js?v=3.325" defer></script>
 
     <!-- Band Practice Image Slider Script -->
     <script>
@@ -2906,7 +2908,7 @@
             </div>
             <p id="footer-copyright">&copy; 2026 PopSongChordBook • Your Interactive Playalong Songbook</p>
             <p style="margin-top: 15px; font-size: 0.85rem; opacity: 0.7;">
-                v<span id="site-version">3.437</span>
+                v<span id="site-version">3.438</span>
             </p>
             <p style="margin-top: 10px; font-size: 0.8rem; opacity: 0.6;">
                 <a href="/music-teachers" style="color: inherit; text-decoration: underline;">For Music Teachers</a>
