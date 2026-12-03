@@ -2366,9 +2366,9 @@ function restart() {
     // Sync YouTube if enabled
     if (youtubePlayer && youtubePlayerContainer && !youtubePlayerContainer.classList.contains('hidden')) {
         youtubePlayer._syncingFromTimeline = true;
-        youtubePlayer.seekTo(0, true);
+        if (typeof youtubePlayer.seekTo === 'function') youtubePlayer.seekTo(0, true);
         // Pause and wait for count-in (if playing) or just pause (if stopped)
-        youtubePlayer.pauseVideo();
+        if (typeof youtubePlayer.pauseVideo === 'function') youtubePlayer.pauseVideo();
     }
 
     if (isPlaying) {
@@ -3703,7 +3703,8 @@ function renderSuggestedChords(groups) {
 
                         const input = document.createElement('textarea');
                         input.className = 'chord-block-edit-input';
-                        input.rows = 2;
+                        input.rows = 1;
+                        input.wrap = 'off';
                         
                         const originalText = group.chords ? group.chords.join(' ') : '';
                         let displayText = originalText;
@@ -3712,6 +3713,13 @@ function renderSuggestedChords(groups) {
                         }
                         input.value = displayText;
                         input.placeholder = 'Type chords...';
+
+                        const autoSizeInput = () => {
+                            input.style.width = '1px';
+                            const measured = Math.max(120, input.scrollWidth + 12);
+                            input.style.width = measured + 'px';
+                        };
+                        input.addEventListener('input', autoSizeInput);
 
                         const finishEdit = (save) => {
                             if (save) {
@@ -3754,7 +3762,11 @@ function renderSuggestedChords(groups) {
                         actions.appendChild(makeHeaderActionBtn(saveIcon, 'Save Chords', 'save-btn', () => finishEdit(true)));
                         actions.appendChild(makeHeaderActionBtn(cancelIcon, 'Cancel', 'cancel-btn', () => finishEdit(false)));
 
-                        setTimeout(() => input.focus(), 50);
+                        requestAnimationFrame(autoSizeInput);
+                        setTimeout(() => {
+                            autoSizeInput();
+                            input.focus();
+                        }, 50);
                     };
 
                     // Check if there are unsaved timeline changes first
@@ -5919,8 +5931,8 @@ function play() {
         // Prepare YouTube for the start
         if (youtubePlayer && youtubePlayerContainer && !youtubePlayerContainer.classList.contains('hidden')) {
             youtubePlayer._syncingFromTimeline = true;
-            youtubePlayer.seekTo(0, true);
-            youtubePlayer.pauseVideo();
+            if (typeof youtubePlayer.seekTo === 'function') youtubePlayer.seekTo(0, true);
+            if (typeof youtubePlayer.pauseVideo === 'function') youtubePlayer.pauseVideo();
         }
     } else {
         // resume from pauseTime
@@ -5998,7 +6010,7 @@ function pause() {
 
     cancelAnimationFrame(animationFrame);
 
-    if (youtubePlayer) {
+    if (youtubePlayer && typeof youtubePlayer.pauseVideo === 'function') {
         youtubePlayer.pauseVideo();
     }
 }
@@ -8239,7 +8251,7 @@ function applyMapLabel(label) {
     // Find markers backing code and sync? 
     // Usually map annotations could optionally be synced back, but for now we keep it visual on the map.
 
-    hideMapLabelPicker(); // This clears state & re-renders
+    populateSongMap(); // Re-render map with new label while keeping selection & picker open
     checkForChanges(); // Enable Save button
 }
 
@@ -9167,8 +9179,8 @@ class BandSync {
         // Prepare YouTube in the background so it is ready
         if (youtubePlayer && youtubePlayerContainer && !youtubePlayerContainer.classList.contains('hidden')) {
             youtubePlayer._syncingFromTimeline = true;
-            youtubePlayer.seekTo(Math.max(0, position), true);
-            youtubePlayer.pauseVideo();
+            if (typeof youtubePlayer.seekTo === 'function') youtubePlayer.seekTo(Math.max(0, position), true);
+            if (typeof youtubePlayer.pauseVideo === 'function') youtubePlayer.pauseVideo();
         }
         
         // Standard countdown is 5 seconds

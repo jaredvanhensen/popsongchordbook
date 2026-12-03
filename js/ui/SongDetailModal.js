@@ -1309,8 +1309,8 @@ class SongDetailModal {
                             this.checkForChanges();
                             console.log(`Chord block ${sectionType} updated and saved.`);
 
-                            // Optionally refresh the timeline toolbar itself if needed
-                            this.sendDataToTimeline();
+                            // Refresh only the timeline toolbar buttons without reloading the song, YouTube player, or playback position
+                            this.sendSuggestedChordsToTimeline();
                         }
                     } catch (e) {
                         console.error('Error updating chord block from timeline:', e);
@@ -4058,31 +4058,7 @@ class SongDetailModal {
         }
 
         // If the Chord Timeline is alive (open or minimized), sync its toolbar with new chord data
-        if (this.scrollingChordsFrame && this.scrollingChordsFrame.contentWindow &&
-            this.scrollingChordsFrame.src && !this.scrollingChordsFrame.src.endsWith('about:blank')) {
-            const savedSong = this.songManager.getSongById(this.currentSongId);
-            if (savedSong) {
-                const sections = [
-                    { name: savedSong.verseTitle || 'BLOCK 1', type: 'verse', text: savedSong.verse || '' },
-                    { name: savedSong.chorusTitle || 'BLOCK 2', type: 'chorus', text: savedSong.chorus || '' },
-                    { name: savedSong.preChorusTitle || 'BLOCK 3', type: 'pre-chorus', text: savedSong.preChorus || '' },
-                    { name: savedSong.bridgeTitle || 'BLOCK 4', type: 'bridge', text: savedSong.bridge || '' }
-                ];
-
-                const suggestedChordsGrouped = sections.map(section => {
-                    const trimmedText = (section.text || '').trim();
-                    const found = trimmedText ? trimmedText.match(/\[.*?\]|\||\d+x|[^\s|]+/g) || [] : [];
-                    return { section: section.name, type: section.type, chords: found };
-                });
-
-                this.scrollingChordsFrame.contentWindow.postMessage({
-                    type: 'updateSuggestedChords',
-                    suggestedChords: suggestedChordsGrouped,
-                    instrumentMode: this.instrumentMode,
-                    capo: this.capoValue || 0
-                }, '*');
-            }
-        }
+        this.sendSuggestedChordsToTimeline();
 
         // Update relevant UI parts
         this.updateYouTubeButton();
@@ -4304,6 +4280,39 @@ class SongDetailModal {
                 this.firebaseManager.updatePresenceStatus(`Viewing: ${song.title}`);
             }
         }
+    }
+
+    /**
+     * Syncs only the top chord block toolbar in the open Chord Timeline without reloading chords, YouTube, or playback position.
+     */
+    sendSuggestedChordsToTimeline() {
+        const frame = this.scrollingChordsFrame || document.getElementById('scrollingChordsFrame');
+        if (!this.currentSongId || !frame || !frame.contentWindow || !frame.src || frame.src.endsWith('about:blank')) {
+            return;
+        }
+
+        const savedSong = this.songManager.getSongById(this.currentSongId);
+        if (!savedSong) return;
+
+        const sections = [
+            { name: savedSong.verseTitle || 'BLOCK 1', type: 'verse', text: savedSong.verse || '' },
+            { name: savedSong.chorusTitle || 'BLOCK 2', type: 'chorus', text: savedSong.chorus || '' },
+            { name: savedSong.preChorusTitle || 'BLOCK 3', type: 'pre-chorus', text: savedSong.preChorus || '' },
+            { name: savedSong.bridgeTitle || 'BLOCK 4', type: 'bridge', text: savedSong.bridge || '' }
+        ];
+
+        const suggestedChordsGrouped = sections.map(section => {
+            const trimmedText = (section.text || '').trim();
+            const found = trimmedText ? trimmedText.match(/\[.*?\]|\||\d+x|[^\s|]+/g) || [] : [];
+            return { section: section.name, type: section.type, chords: found };
+        });
+
+        frame.contentWindow.postMessage({
+            type: 'updateSuggestedChords',
+            suggestedChords: suggestedChordsGrouped,
+            instrumentMode: this.instrumentMode,
+            capo: this.capoValue || 0
+        }, '*');
     }
 
     sendDataToTimeline() {
