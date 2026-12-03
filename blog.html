@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog – PopSongChordBook</title>
+    <meta name="description" content="Daily tips, guides, and articles on learning pop songs, piano, and guitar chords with PopSongChordBook.">
+    <link rel="canonical" href="https://www.popsongchordbook.com/blog">
+    <meta name="robots" content="index, follow">
+
+    <!-- SEO Protection: Prevent indexing on github.io testing domain -->
+    <script>
+        if (window.location.hostname.includes('github.io')) {
+            const meta = document.createElement('meta');
+            meta.name = 'robots';
+            meta.content = 'noindex, nofollow';
+            document.head.appendChild(meta);
+        }
+    </script>
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.popsongchordbook.com/blog">
+    <meta property="og:title" content="Blog – PopSongChordBook">
+    <meta property="og:description" content="Daily tips, guides, and articles on learning pop songs, piano, and guitar chords with PopSongChordBook.">
+    <meta property="og:image" content="https://www.popsongchordbook.com/images/pwa_icon_512.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://www.popsongchordbook.com/blog">
+    <meta property="twitter:title" content="Blog – PopSongChordBook">
+    <meta property="twitter:description" content="Daily tips, guides, and articles on learning pop songs, piano, and guitar chords with PopSongChordBook.">
+    <meta property="twitter:image" content="https://www.popsongchordbook.com/images/pwa_icon_512.png">
+
+    <!-- Favicons & App Icons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/pwa_icon_192.png">
+    <link rel="icon" type="image/jpeg" sizes="192x192" href="/Icon-192x192.jpg">
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --muted: #64748b;
+            --accent: #667eea;
+            --accent2: #764ba2;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .site-header {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+            padding: 40px 24px 48px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .header-nav {
+            max-width: 960px;
+            margin: 0 auto 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .nav-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            opacity: 0.9;
+            transition: opacity 0.2s;
+        }
+
+        .nav-home:hover {
+            opacity: 1;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: background 0.2s;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .site-header h1 {
+            margin: 0;
+            font-size: clamp(1.9rem, 4vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .site-header .subtitle {
+            margin: 10px auto 0;
+            max-width: 600px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 1.05rem;
+        }
+
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 960px;
+            margin: 36px auto 60px;
+            padding: 0 20px;
+        }
+
+        .blog-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+            min-height: 400px;
+        }
+
+        @media (max-width: 600px) {
+            .blog-card {
+                padding: 20px 16px;
+            }
+        }
+
+        .site-footer {
+            text-align: center;
+            padding: 28px 20px;
+            color: var(--muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+            background: #ffffff;
+        }
+
+        .site-footer a {
+            color: var(--muted);
+            text-decoration: underline;
+        }
+
+        .site-footer a:hover {
+            color: var(--text);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <nav class="header-nav" aria-label="Primary navigation">
+            <a href="/" class="nav-home">← PopSongChordBook</a>
+            <div class="nav-links">
+                <a href="/songlist">Songbook</a>
+                <a href="/beginner-lessons">Beginner Lessons</a>
+                <a href="/music-teachers">For Teachers</a>
+            </div>
+        </nav>
+        <h1>PopSongChordBook Blog</h1>
+        <p class="subtitle">Tips, guides, and stories for learning piano, guitar, and your favorite pop songs.</p>
+    </header>
+
+    <main>
+        <div class="blog-card">
+            <div id="soro-blog"></div>
+            <script src="https://app.trysoro.com/api/embed/ef2d81c3-21f3-4ffc-85ef-f2f0db683c5f" defer></script>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>
+            &copy; 2026 PopSongChordBook &nbsp;&middot;&nbsp;
+            <a href="/">Home</a> &nbsp;&middot;&nbsp;
+            <a href="/songlist">Songbook</a> &nbsp;&middot;&nbsp;
+            <a href="/beginner-lessons">Beginner Lessons</a> &nbsp;&middot;&nbsp;
+            <a href="/music-teachers">For Music Teachers</a> &nbsp;&middot;&nbsp;
+            <a href="/privacy">Privacy Policy</a>
+        </p>
+    </footer>
+</body>
+
+</html>
