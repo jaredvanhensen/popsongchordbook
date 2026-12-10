@@ -1750,3 +1750,31 @@ body {
         display: none !important;
     }
 }
+
+/* Chord pill drag-and-drop in Song Detail Modal */
+.chord-suggestion-btn[draggable="true"] {
+    cursor: grab;
+}
+
+.chord-suggestion-btn[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.chord-suggestion-btn.dragging {
+    opacity: 0.45;
+    transform: scale(0.95);
+}
+
+.chord-suggestion-btn.drag-over-before {
+    box-shadow: -3px 0 0 0 #38bdf8, 0 0 8px rgba(56, 189, 248, 0.5);
+}
+
+.chord-suggestion-btn.drag-over-after {
+    box-shadow: 3px 0 0 0 #38bdf8, 0 0 8px rgba(56, 189, 248, 0.5);
+}
+
+.chord-block-drop-target {
+    outline: 2px dashed rgba(56, 189, 248, 0.65);
+    outline-offset: 4px;
+    border-radius: 8px;
+}

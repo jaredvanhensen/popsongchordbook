@@ -1,4 +1,4 @@
-// Main Application (v3.327)
+﻿// Main Application (v3.327)
 class App {
     constructor() {
         // Initialize Firebase Manager first
@@ -1220,7 +1220,7 @@ class App {
     }
 
     async loadDataFromFirebase(forceFresh = false) {
-        const startTime = Date.now();
+
         // Show loading indicator (marked as initial load if first time)
         this.showLoadingIndicator(forceFresh);
 
@@ -1247,14 +1247,6 @@ class App {
             console.error('Error loading data:', error);
             alert('Error loading data: ' + (error.message || error));
         } finally {
-            // If it was an initial load (overlay), ensure it stays for at least 3 seconds
-            if (forceFresh) {
-                const elapsed = Date.now() - startTime;
-                const remaining = 3000 - elapsed;
-                if (remaining > 0) {
-                    await new Promise(resolve => setTimeout(resolve, remaining));
-                }
-            }
             // Hide loading indicator (and trigger mobile sidebar intro now that user is logged in)
             this.hideLoadingIndicator(true);
         }
@@ -4864,6 +4856,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.appInstance = new App();
     window.resetStreakForTesting = () => window.appInstance.resetStreakForTesting();
 });
+
 
 
 

@@ -345,13 +345,30 @@ function simplifyDisplayName(chordName, isForAudio = false) {
     return resultName;
 }
 
-function updateCurrentChordDisplay(text) {
+function updateCurrentChordDisplay(text, originalText = '') {
     if (!currentChordDisplay) return;
     
     const displayText = (text && text.length <= 10) ? text : '';
-    
-    if (currentChordDisplay.innerText !== displayText) {
-        currentChordDisplay.innerText = displayText;
+    const origText = (originalText && originalText.length <= 12 && originalText !== displayText) ? originalText : '';
+    const stateKey = `${displayText}|${origText}`;
+
+    if (currentChordDisplay.dataset.lastStateKey !== stateKey) {
+        currentChordDisplay.dataset.lastStateKey = stateKey;
+        if (origText && displayText) {
+            currentChordDisplay.innerHTML = '';
+            const mainSpan = document.createElement('span');
+            mainSpan.className = 'chord-main';
+            mainSpan.innerText = displayText;
+            const origSpan = document.createElement('span');
+            origSpan.className = 'chord-original';
+            origSpan.innerText = origText;
+            currentChordDisplay.appendChild(mainSpan);
+            currentChordDisplay.appendChild(origSpan);
+            currentChordDisplay.classList.add('has-original');
+        } else {
+            currentChordDisplay.classList.remove('has-original');
+            currentChordDisplay.innerText = displayText;
+        }
     }
 
     if (displayText && displayText.length >= 7) {
@@ -888,6 +905,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shiftChordsRightBtn) shiftChordsRightBtn.addEventListener('click', () => shiftChords(1));
 
     if (toggleLyricsBtn) toggleLyricsBtn.addEventListener('click', toggleLyricsHUD);
+    initDraggableLyricsHUD();
 
     // Mode Toggles
     const textModeBtn = document.getElementById('textModeBtn');
@@ -6135,7 +6153,11 @@ function updateLoop() {
         ? window.activeMidiChord
         : (currentChord ? simplifyDisplayName(currentChord.name) : '');
 
-    updateCurrentChordDisplay(displayString);
+    const showOriginalPref = localStorage.getItem(`feature-timeline-capo-chords-enabled-${currentUid}`) !== 'false';
+    const showOriginal = (currentInstrumentMode === 'guitar' && currentCapoValue !== 0 && showOriginalPref && !(typeof window !== 'undefined' && window.activeMidiChord));
+    const originalString = (showOriginal && currentChord) ? simplifyDisplayName(currentChord.name, true) : '';
+
+    updateCurrentChordDisplay(displayString, originalString);
 
     // Update audition keyboard chord highlight (PLAY mode only, not in edit mode)
     // Only update when chord changes to avoid per-frame DOM overhead
@@ -7133,23 +7155,30 @@ function copySelectedMapChordsToBlock(blockIdx) {
     // Hide context menu immediately if open
     hideMapContextMenu();
 
-    const doCopy = () => {
+    const doCopy = (mode = 'overwrite', customTitle = null) => {
+        const finalTitle = (customTitle !== null && customTitle.trim()) ? customTitle.trim() : block.title;
+        const existingRaw = Array.isArray(block.chords) ? block.chords.join(' ') : '';
+        const finalText = (mode === 'append' && existingRaw)
+            ? `${existingRaw} ${data.textToSave}`
+            : data.textToSave;
+
         // 1. Post to parent (SongDetailModal) to persist in database & sync modal inputs
         if (window.parent && typeof window.parent.postMessage === 'function') {
             window.parent.postMessage({
                 type: 'updateChordBlock',
                 sectionType: block.type,
-                text: data.textToSave,
-                title: block.title
+                text: finalText,
+                title: finalTitle
             }, '*');
         }
 
         // 2. Immediately update local suggestedChords array so timeline reflects changes instantly
         if (Array.isArray(suggestedChords)) {
             if (!suggestedChords[blockIdx]) {
-                suggestedChords[blockIdx] = { section: block.title, type: block.type, chords: [] };
+                suggestedChords[blockIdx] = { section: finalTitle, type: block.type, chords: [] };
             }
-            suggestedChords[blockIdx].chords = data.textToSave ? data.textToSave.split(/\s+/).filter(Boolean) : [];
+            suggestedChords[blockIdx].section = finalTitle;
+            suggestedChords[blockIdx].chords = finalText ? finalText.split(/\s+/).filter(Boolean) : [];
             try {
                 renderSuggestedChords(suggestedChords);
             } catch (e) {
@@ -7159,7 +7188,7 @@ function copySelectedMapChordsToBlock(blockIdx) {
 
         // 3. Close menus and show feedback
         hideMapLabelPicker();
-        showMapToast('✅ Copied to ' + block.title + ': ' + preview);
+        showMapToast(`✅ ${mode === 'append' ? 'Appended to' : 'Copied to'} ${finalTitle}: ${preview}`);
     };
 
     if (block.hasChords) {
@@ -7171,12 +7200,13 @@ function copySelectedMapChordsToBlock(blockIdx) {
             const blockColors = ['#3b82f6', '#f59e0b', '#10b981', '#a855f7'];
             const blockColor = blockColors[blockIdx] || '#6366f1';
             const currentChordsStr = block.chords.map(c => typeof simplifyDisplayName === 'function' ? simplifyDisplayName(c) : c).join(' ');
+            const escapedTitle = String(block.title || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
             const messageHtml = `
-                <div style="font-size: 0.95rem; color: #334155; line-height: 1.5; margin-bottom: 12px; text-align: left;">
-                    Overwrite <span style="display: inline-flex; align-items: center; font-weight: 700; color: #1e293b; background: #f1f5f9; padding: 2px 8px; border-radius: 6px; border-left: 3px solid ${blockColor};">
-                        ${block.title}
-                    </span> with selected chords?
+                <div style="font-size: 0.95rem; color: #334155; line-height: 1.5; margin-bottom: 12px; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                    <span>Update</span>
+                    <input type="text" id="mapBlockRenameInput" value="${escapedTitle}" title="Rename chord block label" aria-label="Chord block label" style="flex: 1; min-width: 0; font-weight: 700; color: #1e293b; background: #f8fafc; padding: 4px 10px; border-radius: 6px; border: 1px solid #cbd5e1; border-left: 3px solid ${blockColor}; font-size: 0.92rem; outline: none; box-sizing: border-box;" />
+                    <span style="flex-basis: 100%;">with selected chords?</span>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left;">
                     ${currentChordsStr ? `
@@ -7192,14 +7222,25 @@ function copySelectedMapChordsToBlock(blockIdx) {
                 </div>
             `;
 
+            const getRenamedTitle = () => {
+                const input = document.getElementById('mapBlockRenameInput');
+                return input ? input.value.trim() : block.title;
+            };
+
             window.confirmationModal.show(
-                'Overwrite Pattern Chords',
+                'Update Pattern Chords',
                 messageHtml,
-                doCopy,
+                () => doCopy('overwrite', getRenamedTitle()),
                 null,
                 'Overwrite',
                 'Cancel',
-                'warning'
+                'warning',
+                false,
+                {
+                    text: 'Append',
+                    className: 'btn btn-primary',
+                    onClick: () => doCopy('append', getRenamedTitle())
+                }
             );
             return;
         }
@@ -7208,7 +7249,7 @@ function copySelectedMapChordsToBlock(blockIdx) {
         if (!confirmed) return;
     }
 
-    doCopy();
+    doCopy('overwrite');
 }
 
 function showSongMapContextMenu(x, y) {
@@ -9901,3 +9942,149 @@ function initCircleOfFifths(containerOverride, keyOverride, onChordDblClick) {
 
 
 
+
+function initDraggableLyricsHUD() {
+    const hud = document.getElementById('lyricsHUD');
+    const resetBtn = document.getElementById('lyricsHudResetBtn');
+    const alignBtn = document.getElementById('lyricsHudAlignBtn');
+    if (!hud || hud.dataset.dragInitialized === 'true') return;
+    hud.dataset.dragInitialized = 'true';
+    hud.style.cursor = 'grab';
+    hud.style.setProperty('pointer-events', 'auto', 'important');
+    hud.style.userSelect = 'none';
+    hud.style.touchAction = 'none';
+
+    const STORAGE_KEY = 'lyrics_hud_position';
+    const ALIGN_STORAGE_KEY = 'lyrics_hud_align';
+
+    const applyAlignment = (align) => {
+        const isLeft = align === 'left';
+        if (isLeft) {
+            hud.style.setProperty('text-align', 'left', 'important');
+            hud.style.setProperty('padding-left', '88px', 'important');
+        } else {
+            hud.style.removeProperty('text-align');
+            hud.style.removeProperty('padding-left');
+        }
+        if (alignBtn) {
+            alignBtn.classList.toggle('active', isLeft);
+            alignBtn.title = isLeft ? 'Lyrics: Left-aligned (click to center)' : 'Lyrics: Centered (click to left-align)';
+            alignBtn.innerHTML = isLeft
+                ? `<svg viewBox="0 0 24 24" width="22" height="22" style="width: 22px; height: 22px;" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="15" y2="12"></line><line x1="3" y1="18" x2="18" y2="18"></line></svg>`
+                : `<svg viewBox="0 0 24 24" width="22" height="22" style="width: 22px; height: 22px;" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>`;
+        }
+    };
+
+    try {
+        const savedAlign = localStorage.getItem(ALIGN_STORAGE_KEY) || 'center';
+        applyAlignment(savedAlign);
+    } catch (e) { /* ignore */ }
+
+    if (alignBtn) {
+        alignBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const current = localStorage.getItem(ALIGN_STORAGE_KEY) === 'left' ? 'left' : 'center';
+            const next = current === 'left' ? 'center' : 'left';
+            try {
+                localStorage.setItem(ALIGN_STORAGE_KEY, next);
+            } catch (err) { /* ignore */ }
+            applyAlignment(next);
+        });
+    }
+
+    const applyPosition = (left, top) => {
+        const rect = hud.getBoundingClientRect();
+        const maxLeft = Math.max(0, window.innerWidth - (rect.width || 200));
+        const maxTop = Math.max(0, window.innerHeight - (rect.height || 60));
+        const clampedLeft = Math.min(Math.max(0, left), maxLeft);
+        const clampedTop = Math.min(Math.max(0, top), maxTop);
+
+        hud.style.setProperty('left', `${clampedLeft}px`, 'important');
+        hud.style.setProperty('top', `${clampedTop}px`, 'important');
+        hud.style.setProperty('right', 'auto', 'important');
+        hud.style.setProperty('bottom', 'auto', 'important');
+        hud.style.setProperty('transform', 'none', 'important');
+        hud.style.setProperty('transition', 'none', 'important');
+        return { left: clampedLeft, top: clampedTop };
+    };
+
+    // Restore saved position if available
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            const pos = JSON.parse(saved);
+            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+                applyPosition(pos.left, pos.top);
+            }
+        }
+    } catch (e) { /* ignore */ }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            localStorage.removeItem(STORAGE_KEY);
+            hud.style.removeProperty('left');
+            hud.style.removeProperty('top');
+            hud.style.removeProperty('right');
+            hud.style.removeProperty('bottom');
+            hud.style.removeProperty('transform');
+            hud.style.removeProperty('transition');
+        });
+    }
+
+    let isDragging = false;
+    let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    const onStart = (clientX, clientY, target) => {
+        if (target && target.closest('button')) return;
+        isDragging = true;
+        const rect = hud.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = clientX;
+        startY = clientY;
+        hud.style.cursor = 'grabbing';
+        applyPosition(origLeft, origTop);
+    };
+
+    const onMove = (clientX, clientY) => {
+        if (!isDragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        applyPosition(origLeft + dx, origTop + dy);
+    };
+
+    const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        hud.style.cursor = 'grab';
+        const rect = hud.getBoundingClientRect();
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+        } catch (e) { /* ignore */ }
+    };
+
+    hud.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (!e.target.closest('button')) {
+            e.stopPropagation();
+        }
+        onStart(e.clientX, e.clientY, e.target);
+    });
+    window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onEnd);
+
+    hud.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        if (!e.target.closest('button')) {
+            e.stopPropagation();
+        }
+        onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    window.addEventListener('touchend', onEnd);
+}

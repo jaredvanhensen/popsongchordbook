@@ -3,7 +3,7 @@
     <!-- Main Pages -->
     <url>
         <loc>https://www.popsongchordbook.com/</loc>
-        <lastmod>2026-10-29</lastmod>
+        <lastmod>2026-12-10</lastmod>
         <changefreq>daily</changefreq>
         <priority>1.0</priority>
     </url>
@@ -29,13 +29,13 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/music-teachers</loc>
-        <lastmod>2026-10-29</lastmod>
+        <lastmod>2026-12-10</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.9</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/music-teachers?lang=nl</loc>
-        <lastmod>2026-10-29</lastmod>
+        <lastmod>2026-12-10</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -53,11 +53,6 @@
         <loc>https://www.popsongchordbook.com/changelog</loc>
         <changefreq>weekly</changefreq>
         <priority>0.5</priority>
-    </url>
-    <url>
-        <loc>https://www.popsongchordbook.com/blog</loc>
-        <changefreq>daily</changefreq>
-        <priority>0.8</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/beginner-lessons</loc>
@@ -111,6 +106,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/a-ha-take-on-me</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/aaron-watson-blood-brothers</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -250,11 +250,6 @@
         <priority>0.8</priority>
     </url>
     <url>
-        <loc>https://www.popsongchordbook.com/song/babydoll-jamie-miller</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
         <loc>https://www.popsongchordbook.com/song/backstreet-boys-i-want-it-that-way</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -281,6 +276,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/ben-e-king-stand-by-me</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/benson-boone-beautiful-things</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -355,6 +355,16 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/bon-jovi-do-what-you-can</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/bon-jovi-have-a-nice-day</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/bon-jovi-in-these-arms</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -366,6 +376,16 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/bon-jovi-keep-the-faith</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/bon-jovi-legendary</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/bon-jovi-limitless</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -396,6 +416,16 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/boston-amanda</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/boston-cool-the-engines</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/boston-dont-look-back</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -805,12 +835,27 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/dasha-aint-no-friend-of-mine</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/dasha-austin-boots-stop-workin</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/david-guetta-titanium</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/dean-brody-canadian-girls</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/dean-brody-canadian-summer</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -831,6 +876,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/def-leppard-lets-get-rocked</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/dierks-bentley-drunk-on-a-plane</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -891,6 +941,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/dire-straits-my-parties</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/dire-straits-news</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -985,6 +1040,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/dire-straits-where-do-you-think-youre-going</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/dire-straits-why-worry</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -1041,6 +1101,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/dua-lipa-dance-the-night</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/dua-lipa-go-easy-from-gtavi-the-album</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1120,6 +1185,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/ella-langley-be-her</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/ella-langley-choosin-texas</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -1131,11 +1201,6 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/ella-langley-you-look-like-you-love-me</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
-        <loc>https://www.popsongchordbook.com/song/elle-langley-be-her</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1206,6 +1271,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/five-finger-death-punch-bad-company</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/fleetwood-mac-dreams</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1290,6 +1360,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/george-michael-cowboys-and-angels</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/george-michael-faith</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -1365,6 +1440,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/gordon-lightfoot-sundown</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/green-day-boulevard-of-broken-dreams</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -1395,17 +1475,17 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/guns-n-roses-paradise-city</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/guns-n-roses-patience</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/guns-n-roses-sweet-child-o-mine</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
-        <loc>https://www.popsongchordbook.com/song/guns-n-roses-paradise-city</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1480,17 +1560,17 @@
         <priority>0.8</priority>
     </url>
     <url>
-        <loc>https://www.popsongchordbook.com/song/inxs-new-sensation</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
         <loc>https://www.popsongchordbook.com/song/inxs-disappear</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/inxs-never-tear-us-apart</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/inxs-new-sensation</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1510,12 +1590,22 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/jake-owen-mexico-in-our-minds</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/james-arthur-say-you-wont-let-go</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/james-horner-legends-of-the-fall</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/jamie-miller-babydoll</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1536,6 +1626,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/jason-aldean-dirt-road</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/jason-aldean-dust-on-the-bottle</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1650,6 +1745,16 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/jt-hodges-already-high</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/justice-flower-in-a-hurricane</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/justin-bieber-anyone</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -1710,6 +1815,21 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/kelly-clarkson-already-gone</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/kelly-clarkson-breakaway</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/kelly-clarkson-since-u-been-gone</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/kelsea-ballerini-heartfirst</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -1726,6 +1846,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/kenny-chesney-big-star</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/kenny-chesney-burn-my-boat</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -1890,7 +2015,17 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/lifehouse-in-your-skin</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/limp-bizkit-behind-blue-eyes</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/linkin-park-in-the-end</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -2005,6 +2140,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/luke-combs-sleepless-in-a-hotel-room</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/lynyrd-skynyrd-free-bird</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -2070,12 +2210,37 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/maren-morris-80s-mercedes</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/mariah-carey-all-i-want-for-christmas</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/marillion-beautiful</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/marillion-easter</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/marillion-hooks-in-you</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/marillion-kayleigh</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/marillion-lavender</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -2735,6 +2900,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/ryan-hurd-midwest-rock-roll</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/sabrina-carpenter-taste</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -2746,6 +2916,16 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/sam-smith-stay-with-me</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/sammy-hagar-the-circle-affirmation</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/scorpions-house-of-cards</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -3135,6 +3315,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/tears-for-fears-everybody-wants-to-rule-the-world</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/teddy-swims-break-up-in-reverse</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -3220,12 +3405,22 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/the-goo-goo-dolls-all-that-you-are</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/the-outfield-your-love</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/the-police-every-breath-you-take</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/the-pretty-reckless-harley-darling</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -3260,6 +3455,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-breakeven</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/the-script-exit-wounds</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -3275,7 +3475,37 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-man-on-a-wire</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-millionaires</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-never-seen-anything-quite-like-you</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-science-faith</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-six-degrees-of-separation</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/song/the-script-superheroes</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/the-script-the-man-who-cant-be-moved</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -3341,6 +3571,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/song/tones-and-i-dance-monkey</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/song/toto-a-thousand-years</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -3600,6 +3835,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/aaron-watson</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/abba</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -3695,11 +3935,6 @@
         <priority>0.7</priority>
     </url>
     <url>
-        <loc>https://www.popsongchordbook.com/artist/babydoll</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-    <url>
         <loc>https://www.popsongchordbook.com/artist/backstreet-boys</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -3726,6 +3961,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/artist/ben-e-king</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/artist/benson-boone</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -3965,6 +4205,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/dasha</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/david-guetta</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -4046,11 +4291,6 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/artist/ella-langley</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-    <url>
-        <loc>https://www.popsongchordbook.com/artist/elle-langley</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -4185,6 +4425,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/gordon-lightfoot</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/green-day</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -4245,12 +4490,22 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/jake-owen</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/james-arthur</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/artist/james-horner</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/artist/jamie-miller</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -4360,6 +4615,16 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/jt-hodges</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/artist/justice</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/justin-bieber</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -4396,6 +4661,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/artist/keith-urban</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/artist/kelly-clarkson</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -4485,6 +4755,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/linkin-park</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/lionel-richie</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -4541,6 +4816,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/artist/marc-cohen</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/artist/maren-morris</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -4865,6 +5145,11 @@
         <priority>0.7</priority>
     </url>
     <url>
+        <loc>https://www.popsongchordbook.com/artist/sammy-hagar-the-circle</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
         <loc>https://www.popsongchordbook.com/artist/scorpions</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -5076,6 +5361,11 @@
     </url>
     <url>
         <loc>https://www.popsongchordbook.com/artist/the-cure</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.popsongchordbook.com/artist/the-goo-goo-dolls</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>

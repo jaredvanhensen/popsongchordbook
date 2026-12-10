@@ -7398,3 +7398,24 @@ body:not(.is-mobile-view) #songMapCircleOfFifthsBtn {
     margin-top: calc(1px * var(--chord-zoom-scale, 1)) !important;
 }
 
+
+.current-chord-display.has-original {
+    flex-direction: column !important;
+    gap: 3px !important;
+}
+
+.current-chord-display.has-original .chord-main {
+    line-height: 1.05 !important;
+    display: block !important;
+}
+
+.current-chord-display.has-original .chord-original {
+    font-size: 0.9rem !important;
+    font-weight: 800 !important;
+    background: rgba(146, 64, 14, 0.14) !important;
+    color: #78350f !important;
+    padding: 2px 10px !important;
+    border-radius: 6px !important;
+    line-height: 1.2 !important;
+    display: inline-block !important;
+}

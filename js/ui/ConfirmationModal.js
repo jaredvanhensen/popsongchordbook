@@ -3,6 +3,7 @@ class ConfirmationModal {
         this.element = null;
         this.onConfirm = null;
         this.onCancel = null;
+        this.onExtra = null;
         this.render();
     }
 
@@ -22,6 +23,7 @@ class ConfirmationModal {
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" id="confirmationModalCancel">Cancel</button>
+                    <button class="btn btn-primary" id="confirmationModalExtra" style="display: none;"></button>
                     <button class="btn btn-primary" id="confirmationModalConfirm">Confirm</button>
                 </div>
             </div>
@@ -31,6 +33,7 @@ class ConfirmationModal {
 
         // Bind events
         const cancelBtn = this.element.querySelector('#confirmationModalCancel');
+        const extraBtn = this.element.querySelector('#confirmationModalExtra');
         const confirmBtn = this.element.querySelector('#confirmationModalConfirm');
         const overlay = this.element;
 
@@ -46,6 +49,13 @@ class ConfirmationModal {
             e.preventDefault();
             e.stopPropagation();
             if (this.onConfirm) this.onConfirm();
+            this.hide();
+        });
+
+        extraBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (this.onExtra) this.onExtra();
             this.hide();
         });
 
@@ -66,12 +76,13 @@ class ConfirmationModal {
         });
     }
 
-    show(title, message, onConfirm, onCancel = null, confirmText = null, cancelText = null, type = 'primary', isInfo = false) {
+    show(title, message, onConfirm, onCancel = null, confirmText = null, cancelText = null, type = 'primary', isInfo = false, extraButton = null) {
         if (!this.element) this.render();
 
         const titleEl = this.element.querySelector('#confirmationModalTitle');
         const messageEl = this.element.querySelector('#confirmationModalMessage');
         const confirmBtn = this.element.querySelector('#confirmationModalConfirm');
+        const extraBtn = this.element.querySelector('#confirmationModalExtra');
         const cancelBtn = this.element.querySelector('#confirmationModalCancel');
 
         titleEl.textContent = title || 'Confirm';
@@ -108,6 +119,17 @@ class ConfirmationModal {
 
         this.onConfirm = onConfirm;
         this.onCancel = onCancel;
+        if (extraBtn) {
+            if (extraButton && extraButton.text) {
+                extraBtn.textContent = extraButton.text;
+                extraBtn.className = extraButton.className || 'btn btn-primary';
+                extraBtn.style.display = 'inline-block';
+                this.onExtra = extraButton.onClick || null;
+            } else {
+                extraBtn.style.display = 'none';
+                this.onExtra = null;
+            }
+        }
 
         this.element.classList.remove('hidden');
 
@@ -122,5 +144,10 @@ class ConfirmationModal {
         }
         this.onConfirm = null;
         this.onCancel = null;
+        this.onExtra = null;
+        if (this.element) {
+            const extraBtn = this.element.querySelector('#confirmationModalExtra');
+            if (extraBtn) extraBtn.style.display = 'none';
+        }
     }
 }

@@ -299,7 +299,7 @@ class SongDetailModal {
         const scrollContainer = this.lyricsOverlay.querySelector('.lyrics-ticker-content');
         if (scrollContainer) {
             this.lyricsScrollPos = 0;
-            scrollContainer.scrollTop = 0;
+
         }
     }
 
@@ -325,6 +325,7 @@ class SongDetailModal {
         if (!this.lyricsScrollPos || this.lyricsOverlay.classList.contains('hidden')) {
             this.lyricsScrollPos = 0;
         }
+
         scrollContainer.scrollTop = this.lyricsScrollPos;
 
         let lastTime = performance.now();
@@ -349,6 +350,7 @@ class SongDetailModal {
             if (this.lyricsScrollPos >= maxScroll && maxScroll > 0) {
                 this.lyricsScrollPos = 0;
             }
+
 
             scrollContainer.scrollTop = this.lyricsScrollPos;
 
@@ -2652,6 +2654,7 @@ class SongDetailModal {
         const section = this.sections[key];
         if (!section.content) return;
 
+        this.setupChordBlockDropTarget(key);
         section.content.innerHTML = '';
         if (!text) return;
 
@@ -2694,6 +2697,7 @@ class SongDetailModal {
                 const marker = document.createElement('span');
                 marker.className = 'chord-toolbar-inline-label';
                 marker.textContent = trimmed;
+                marker.dataset.rawToken = trimmed;
                 // Add explicit style to ensure it's just grey text
                 marker.style.setProperty('color', '#64748b', 'important');
                 marker.style.setProperty('background', 'none', 'important');
@@ -2708,6 +2712,7 @@ class SongDetailModal {
                 const marker = document.createElement('span');
                 marker.className = 'chord-toolbar-inline-text';
                 marker.textContent = trimmed.substring(1, trimmed.length - 1); // Remove brackets
+                marker.dataset.rawToken = trimmed;
                 marker.style.setProperty('color', '#475569', 'important'); // Greyish text
                 marker.style.setProperty('background', 'none', 'important');
                 marker.style.setProperty('border', 'none', 'important');
@@ -2729,6 +2734,7 @@ class SongDetailModal {
                             const marker = document.createElement('span');
                             marker.className = 'chord-toolbar-inline-label';
                             marker.textContent = '|';
+                            marker.dataset.rawToken = '|';
                             marker.style.setProperty('color', '#64748b', 'important');
                             marker.style.setProperty('background', 'none', 'important');
                             marker.style.display = 'inline-block';
@@ -2845,6 +2851,53 @@ class SongDetailModal {
         const btn = document.createElement('button');
         btn.className = `chord-suggestion-btn chord-type-${key.toLowerCase()}`;
         btn.textContent = chordText;
+        btn.dataset.rawToken = originalText || chordText;
+        btn.dataset.sectionKey = key;
+        btn.draggable = true;
+
+        btn.addEventListener('dragstart', (e) => {
+            this._draggedChord = { sourceKey: key, rawToken: btn.dataset.rawToken, element: btn };
+            btn.classList.add('dragging');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'copyMove';
+                e.dataTransfer.setData('text/plain', btn.dataset.rawToken);
+            }
+        });
+
+        btn.addEventListener('dragend', () => {
+            btn.classList.remove('dragging');
+            this._draggedChord = null;
+            this.clearChordDragIndicators();
+        });
+
+        btn.addEventListener('dragover', (e) => {
+            if (!this._draggedChord) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer) {
+                e.dataTransfer.dropEffect = this._draggedChord.sourceKey === key ? 'move' : 'copy';
+            }
+            const rect = btn.getBoundingClientRect();
+            const isBefore = e.clientX < rect.left + rect.width / 2;
+            this.clearChordDragIndicators();
+            btn.classList.add(isBefore ? 'drag-over-before' : 'drag-over-after');
+        });
+
+        btn.addEventListener('dragleave', () => {
+            btn.classList.remove('drag-over-before', 'drag-over-after');
+        });
+
+        btn.addEventListener('drop', (e) => {
+            if (!this._draggedChord) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = btn.getBoundingClientRect();
+            const isBefore = e.clientX < rect.left + rect.width / 2;
+            const insertBeforeEl = isBefore ? btn : btn.nextSibling;
+            const { sourceKey, rawToken, element } = this._draggedChord;
+            this.clearChordDragIndicators();
+            this.handleChordDrop(sourceKey, rawToken, element, key, insertBeforeEl);
+        });
 
         btn.onclick = (e) => {
             e.stopPropagation();
@@ -2876,6 +2929,83 @@ class SongDetailModal {
             }
         };
         section.content.appendChild(btn);
+    }
+
+    clearChordDragIndicators() {
+        document.querySelectorAll('.drag-over-before, .drag-over-after, .chord-block-drop-target').forEach(el => {
+            el.classList.remove('drag-over-before', 'drag-over-after', 'chord-block-drop-target');
+        });
+    }
+
+    setupChordBlockDropTarget(key) {
+        const section = this.sections[key];
+        if (!section || !section.content || section.content.dataset.dropInitialized === 'true') return;
+        section.content.dataset.dropInitialized = 'true';
+
+        const dropZone = section.section || section.content;
+        dropZone.addEventListener('dragover', (e) => {
+            if (!this._draggedChord) return;
+            e.preventDefault();
+            if (e.dataTransfer) {
+                e.dataTransfer.dropEffect = this._draggedChord.sourceKey === key ? 'move' : 'copy';
+            }
+            section.content.classList.add('chord-block-drop-target');
+        });
+
+        dropZone.addEventListener('dragleave', (e) => {
+            if (!dropZone.contains(e.relatedTarget)) {
+                section.content.classList.remove('chord-block-drop-target');
+            }
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            if (!this._draggedChord) return;
+            e.preventDefault();
+            const { sourceKey, rawToken, element } = this._draggedChord;
+            this.clearChordDragIndicators();
+            this.handleChordDrop(sourceKey, rawToken, element, key, null);
+        });
+    }
+
+    handleChordDrop(sourceKey, rawToken, draggedEl, targetKey, insertBeforeEl) {
+        const targetSection = this.sections[targetKey];
+        if (!targetSection || !targetSection.content || !targetSection.editInput) return;
+
+        if (sourceKey === targetKey) {
+            // Reorder (move) within the same chord block
+            if (!draggedEl || draggedEl === insertBeforeEl) return;
+            if (insertBeforeEl) {
+                targetSection.content.insertBefore(draggedEl, insertBeforeEl);
+            } else {
+                targetSection.content.appendChild(draggedEl);
+            }
+            const updatedText = Array.from(targetSection.content.children)
+                .map(el => el.dataset.rawToken)
+                .filter(Boolean)
+                .join(' ');
+            targetSection.editInput.value = updatedText;
+            this.checkForChanges();
+        } else {
+            // Copy to another chord block (leave source block unchanged)
+            const tokens = Array.from(targetSection.content.children)
+                .map(el => el.dataset.rawToken)
+                .filter(Boolean);
+            if (insertBeforeEl) {
+                const children = Array.from(targetSection.content.children);
+                const insertIdx = children.indexOf(insertBeforeEl);
+                if (insertIdx >= 0) {
+                    tokens.splice(insertIdx, 0, rawToken);
+                } else {
+                    tokens.push(rawToken);
+                }
+            } else {
+                tokens.push(rawToken);
+            }
+            const updatedText = tokens.join(' ');
+            targetSection.editInput.value = updatedText;
+            this.renderChordBlock(targetKey, updatedText);
+            this.checkForChanges();
+        }
     }
 
     formatBlockTextForOverlay(rawText) {
@@ -4487,6 +4617,11 @@ class SongDetailModal {
 
         // Reset lyrics ticker scroll position for the new song
         this.lyricsScrollPos = 0;
+
+        // Reset timeline position when switching to a different song
+        if (this.currentSongId && this.currentSongId !== song.id) {
+            this._timelinePositions = {};
+        }
 
         // Notes / Tips section visibility (respect user setting)
         if (this.songNotesSection) {
@@ -6171,6 +6306,7 @@ class SongDetailModal {
         }
 
         this._isHidingLocked = false;
+        this._timelinePositions = {};
 
         const songIdToCheck = this.currentSongId;
         const originalDataSnapshot = this.originalSongData ? { ...this.originalSongData } : null;
