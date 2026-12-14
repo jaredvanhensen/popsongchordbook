@@ -225,14 +225,11 @@ class GuitarChordOverlay {
             e.stopPropagation();
             if (this.audioPlayer && this.chordParser) {
                 this.audioPlayer.initialize().then(() => {
-                    // Switch to guitar sound profile
-                    this.audioPlayer.setSound('guitar-strum');
-
-                    // Parse based on actual guitar fingerings for a realistic strum
-                    // Try to parse full name if possible, ChordParser will handle lookup
-                    const chord = this.chordParser.parseGuitarChord(chordName, this.database);
+                    // Use piano sound and triad voicing to avoid distortion
+                    this.audioPlayer.setSound('piano');
+                    const chord = this.chordParser.parse(chordName);
                     if (chord && chord.notes) {
-                        this.audioPlayer.playChord(chord.notes, 3.0, 0.4, 0.035, true);
+                        this.audioPlayer.playChord(chord.notes, 2.0, 0.6, 0.03);
                     }
                 });
             }

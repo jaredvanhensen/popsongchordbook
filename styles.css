@@ -2667,26 +2667,13 @@ td:has(.row-edit-input.input-focused) {
     }
 
     #importSongFile+label::after,
-    label[for="importSongFile"]::after,
-    #combinedImportBtn .label {
+    label[for="importSongFile"]::after {
         content: 'import';
         font-size: 0.6em;
         font-weight: 500;
         line-height: 1;
         text-transform: lowercase;
         display: block;
-    }
-
-    /* Hide the long original label for combined button on mobile */
-    #combinedImportBtn .label {
-        display: none;
-    }
-    #combinedImportBtn::after {
-        content: 'import';
-        font-size: 0.6em;
-        font-weight: 500;
-        line-height: 1;
-        text-transform: lowercase;
     }
 
     .table-wrapper {
@@ -10980,6 +10967,23 @@ div.song-detail-practice-controls {
 .scrolling-chords-minimize-btn:hover {
     background: white;
     color: #3b82f6;
+}
+
+@media (max-width: 600px) and (min-height: 450px) {
+    .scrolling-chords-btn-group {
+        top: 6px !important;
+        right: 8px !important;
+        gap: 6px !important;
+    }
+
+    .scrolling-chords-minimize-btn,
+    .scrolling-chords-close-btn {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+        font-size: 22px !important;
+    }
 }
 
 /* Chord Detail Enhancement Styles (from Chord Timeline) */

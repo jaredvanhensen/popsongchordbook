@@ -2904,14 +2904,7 @@ class SongDetailModal {
             if (this.sharedAudioPlayer) {
                 this.sharedAudioPlayer.initialize().then(() => {
                     const textToPlay = (originalText || chordText);
-                    if (this.instrumentMode === 'guitar') {
-                        // Use guitar-specific strum and fingering
-                        this.sharedAudioPlayer.setSound('guitar-strum');
-                        const chord = this.chordParser.parseGuitarChord(textToPlay, window.GuitarChordDatabase);
-                        if (chord && chord.notes) {
-                            this.sharedAudioPlayer.playChord(chord.notes, 3.0, 0.4, 0.035, true);
-                        }
-                    } else if (this.instrumentMode === 'ukulele') {
+                    if (this.instrumentMode === 'ukulele') {
                         // Use dedicated ukulele sound profile
                         this.sharedAudioPlayer.setSound('ukulele');
                         const chord = this.chordParser.parseUkuleleChord(textToPlay, window.UkuleleChordDatabase);
@@ -2919,7 +2912,8 @@ class SongDetailModal {
                             this.sharedAudioPlayer.playChord(chord.notes, 2.0, 0.4, 0.03, true);
                         }
                     } else {
-                        // Use piano-style sound and triad
+                        // Use piano-style sound and triad for both piano and guitar modes
+                        this.sharedAudioPlayer.setSound('piano');
                         const chord = this.chordParser.parse(textToPlay);
                         if (chord && chord.notes) {
                             this.sharedAudioPlayer.playChord(chord.notes, 2.0);

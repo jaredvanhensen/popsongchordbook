@@ -333,7 +333,7 @@ function simplifyDisplayName(chordName, isForAudio = false) {
 
     if (typeof simplifyChordsMode !== 'undefined' && simplifyChordsMode) {
         resultName = simplifyChord(resultName);
-    } else if (currentInstrumentMode === 'guitar') {
+    } else if (!isForAudio && currentInstrumentMode === 'guitar') {
         resultName = resultName.split('/').map(part => {
             const lowPart = part.toLowerCase();
             if (lowPart.includes('sus') || lowPart.includes('add')) return part;
@@ -1576,6 +1576,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const forceOrientationRefresh = () => {
             checkView();
+            syncMobilePortraitTransport();
             updateHUDPosition();
             renderStaticElements(); // Force staggering/size recalculation on rotation
             syncPureTimelineButtons();
@@ -2415,12 +2416,9 @@ function triggerChordAudio(chordName, duration = 10.0, force = false) {
         pianoPlayer.audioContext.resume();
     }
 
-    // Set sound based on mode
+    // Set sound based on mode (guitar uses piano sound to avoid distortion/overload)
     let actualStagger = 0.05;
-    if (currentInstrumentMode === 'guitar') {
-        pianoPlayer.setSound('guitar-strum');
-        actualStagger = 0.035;
-    } else if (currentInstrumentMode === 'ukulele') {
+    if (currentInstrumentMode === 'ukulele') {
         pianoPlayer.setSound('ukulele');
         actualStagger = 0.03;
     } else {
@@ -2428,9 +2426,7 @@ function triggerChordAudio(chordName, duration = 10.0, force = false) {
     }
 
     let chord;
-    if (currentInstrumentMode === 'guitar' && window.GuitarChordDatabase) {
-        chord = chordParser.parseGuitarChord(chordName, window.GuitarChordDatabase);
-    } else if (currentInstrumentMode === 'ukulele' && window.UkuleleChordDatabase) {
+    if (currentInstrumentMode === 'ukulele' && window.UkuleleChordDatabase) {
         chord = chordParser.parseUkuleleChord(chordName, window.UkuleleChordDatabase);
     } else {
         chord = chordParser.parse(chordName);
@@ -2444,7 +2440,7 @@ function triggerChordAudio(chordName, duration = 10.0, force = false) {
         }
 
         // Use provided duration (playback uses 10s, manual clicks use 1s)
-        pianoPlayer.playChord(notes, duration, 0.4, actualStagger, currentInstrumentMode !== 'piano');
+        pianoPlayer.playChord(notes, duration, 0.4, actualStagger, currentInstrumentMode === 'ukulele');
     }
 }
 
@@ -8396,6 +8392,32 @@ function updateTeacherNoteButtonVisibility() {
     }
 }
 
+function syncMobilePortraitTransport() {
+    const leftSlot = document.getElementById('mobileLeftTransportSlot');
+    const rightSlot = document.getElementById('mobileRightTransportSlot');
+    const playbackControls = document.querySelector('.playback-controls');
+    if (!leftSlot || !rightSlot || !playbackControls || !restartBtn || !playPauseBtn) return;
+
+    const isMobilePortraitLayout = window.matchMedia('(max-width: 600px)').matches
+        && (!document.body || !document.body.classList.contains('is-mobile-landscape'));
+
+    if (isMobilePortraitLayout) {
+        if (restartBtn.parentElement !== leftSlot) {
+            leftSlot.appendChild(restartBtn);
+        }
+        if (playPauseBtn.parentElement !== rightSlot) {
+            rightSlot.appendChild(playPauseBtn);
+        }
+    } else {
+        if (playPauseBtn.parentElement !== playbackControls) {
+            playbackControls.insertBefore(playPauseBtn, playbackControls.firstChild);
+        }
+        if (restartBtn.parentElement !== playbackControls) {
+            playbackControls.insertBefore(restartBtn, playPauseBtn);
+        }
+    }
+}
+
 function updateTabButtonVisibility() {
     const btn = document.getElementById('tabBtn');
     if (!btn) return;
@@ -8404,14 +8426,17 @@ function updateTabButtonVisibility() {
         : (localStorage.getItem('instrumentMode') || 'piano');
     if (mode === 'piano' || mode === 'keyboard') {
         btn.style.display = 'none';
+        btn.classList.add('hidden');
         return;
     }
     const canEdit = isTeacherMode || !isPublicMode || canEditPublic;
     const hasTabs = timelineTabs && timelineTabs.length > 0;
     if (canEdit || hasTabs) {
         btn.style.display = 'flex';
+        btn.classList.remove('hidden');
     } else {
         btn.style.display = 'none';
+        btn.classList.add('hidden');
     }
 }
 
@@ -9949,22 +9974,57 @@ function initDraggableLyricsHUD() {
     const alignBtn = document.getElementById('lyricsHudAlignBtn');
     if (!hud || hud.dataset.dragInitialized === 'true') return;
     hud.dataset.dragInitialized = 'true';
-    hud.style.cursor = 'grab';
-    hud.style.setProperty('pointer-events', 'auto', 'important');
     hud.style.userSelect = 'none';
-    hud.style.touchAction = 'none';
 
-    const STORAGE_KEY = 'lyrics_hud_position';
+    // Purge legacy key that could store off-screen coordinates on mobile phones
+    try {
+        localStorage.removeItem('lyrics_hud_position');
+    } catch (e) { /* ignore */ }
+
+    const STORAGE_KEY = 'lyrics_hud_position_desktop';
     const ALIGN_STORAGE_KEY = 'lyrics_hud_align';
+
+    const isMobileHudLayout = () => {
+        if (window.innerWidth <= 768 || window.innerHeight <= 520) return true;
+        if (document.body && (document.body.classList.contains('is-mobile-view') || document.body.classList.contains('is-mobile-landscape'))) return true;
+        if (window.getComputedStyle(hud).position !== 'fixed') return true;
+        return false;
+    };
+
+    const clearInlinePosition = () => {
+        hud.style.removeProperty('left');
+        hud.style.removeProperty('top');
+        hud.style.removeProperty('right');
+        hud.style.removeProperty('bottom');
+        hud.style.removeProperty('transform');
+        hud.style.removeProperty('transition');
+    };
+
+    const getSavedAlign = () => {
+        try {
+            return localStorage.getItem(ALIGN_STORAGE_KEY) === 'left' ? 'left' : 'center';
+        } catch (e) {
+            return 'center';
+        }
+    };
 
     const applyAlignment = (align) => {
         const isLeft = align === 'left';
+        const mobile = isMobileHudLayout();
+        if (resetBtn) {
+            resetBtn.style.display = mobile ? 'none' : '';
+        }
+        if (alignBtn) {
+            alignBtn.style.left = mobile ? '6px' : '46px';
+        }
         if (isLeft) {
             hud.style.setProperty('text-align', 'left', 'important');
-            hud.style.setProperty('padding-left', '88px', 'important');
+            hud.style.setProperty('padding-left', mobile ? '44px' : '88px', 'important');
+            hud.style.setProperty('padding-right', mobile ? '44px' : '48px', 'important');
         } else {
             hud.style.removeProperty('text-align');
             hud.style.removeProperty('padding-left');
+            hud.style.removeProperty('padding-right');
         }
         if (alignBtn) {
             alignBtn.classList.toggle('active', isLeft);
@@ -9975,16 +10035,10 @@ function initDraggableLyricsHUD() {
         }
     };
 
-    try {
-        const savedAlign = localStorage.getItem(ALIGN_STORAGE_KEY) || 'center';
-        applyAlignment(savedAlign);
-    } catch (e) { /* ignore */ }
-
     if (alignBtn) {
         alignBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const current = localStorage.getItem(ALIGN_STORAGE_KEY) === 'left' ? 'left' : 'center';
-            const next = current === 'left' ? 'center' : 'left';
+            const next = getSavedAlign() === 'left' ? 'center' : 'left';
             try {
                 localStorage.setItem(ALIGN_STORAGE_KEY, next);
             } catch (err) { /* ignore */ }
@@ -9993,9 +10047,18 @@ function initDraggableLyricsHUD() {
     }
 
     const applyPosition = (left, top) => {
+        if (isMobileHudLayout()) {
+            clearInlinePosition();
+            return null;
+        }
+        if (hud.classList.contains('hidden')) {
+            return null;
+        }
         const rect = hud.getBoundingClientRect();
-        const maxLeft = Math.max(0, window.innerWidth - (rect.width || 200));
-        const maxTop = Math.max(0, window.innerHeight - (rect.height || 60));
+        const hudWidth = rect.width > 0 ? rect.width : Math.min(window.innerWidth * 0.8, 860);
+        const hudHeight = rect.height > 0 ? rect.height : 64;
+        const maxLeft = Math.max(0, window.innerWidth - hudWidth);
+        const maxTop = Math.max(0, window.innerHeight - hudHeight);
         const clampedLeft = Math.min(Math.max(0, left), maxLeft);
         const clampedTop = Math.min(Math.max(0, top), maxTop);
 
@@ -10008,64 +10071,97 @@ function initDraggableLyricsHUD() {
         return { left: clampedLeft, top: clampedTop };
     };
 
-    // Restore saved position if available
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            const pos = JSON.parse(saved);
-            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
-                applyPosition(pos.left, pos.top);
+    const restoreSavedDesktopPosition = () => {
+        if (isMobileHudLayout() || hud.classList.contains('hidden')) return;
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const pos = JSON.parse(saved);
+                if (typeof pos.left === 'number' && typeof pos.top === 'number' && isFinite(pos.left) && isFinite(pos.top)) {
+                    applyPosition(pos.left, pos.top);
+                }
             }
+        } catch (e) { /* ignore */ }
+    };
+
+    const syncHudLayout = () => {
+        const mobile = isMobileHudLayout();
+        if (mobile) {
+            clearInlinePosition();
+            hud.style.cursor = '';
+            hud.style.touchAction = '';
+            hud.style.removeProperty('pointer-events');
+        } else {
+            hud.style.cursor = 'grab';
+            hud.style.touchAction = 'none';
+            hud.style.setProperty('pointer-events', 'auto', 'important');
+            restoreSavedDesktopPosition();
         }
-    } catch (e) { /* ignore */ }
+        applyAlignment(getSavedAlign());
+    };
 
     if (resetBtn) {
         resetBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            localStorage.removeItem(STORAGE_KEY);
-            hud.style.removeProperty('left');
-            hud.style.removeProperty('top');
-            hud.style.removeProperty('right');
-            hud.style.removeProperty('bottom');
-            hud.style.removeProperty('transform');
-            hud.style.removeProperty('transition');
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) { /* ignore */ }
+            clearInlinePosition();
         });
     }
 
-    let isDragging = false;
+    let isPointerDown = false;
+    let hasMoved = false;
     let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
     const onStart = (clientX, clientY, target) => {
+        if (isMobileHudLayout()) return;
         if (target && target.closest('button')) return;
-        isDragging = true;
+        isPointerDown = true;
+        hasMoved = false;
         const rect = hud.getBoundingClientRect();
         origLeft = rect.left;
         origTop = rect.top;
         startX = clientX;
         startY = clientY;
-        hud.style.cursor = 'grabbing';
-        applyPosition(origLeft, origTop);
     };
 
     const onMove = (clientX, clientY) => {
-        if (!isDragging) return;
+        if (!isPointerDown) return;
+        if (isMobileHudLayout()) {
+            isPointerDown = false;
+            hasMoved = false;
+            clearInlinePosition();
+            return;
+        }
         const dx = clientX - startX;
         const dy = clientY - startY;
+        if (!hasMoved) {
+            if (Math.hypot(dx, dy) < 5) return;
+            hasMoved = true;
+            hud.style.cursor = 'grabbing';
+        }
         applyPosition(origLeft + dx, origTop + dy);
     };
 
     const onEnd = () => {
-        if (!isDragging) return;
-        isDragging = false;
-        hud.style.cursor = 'grab';
-        const rect = hud.getBoundingClientRect();
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
-        } catch (e) { /* ignore */ }
+        if (!isPointerDown) return;
+        const didMove = hasMoved;
+        isPointerDown = false;
+        hasMoved = false;
+        if (!isMobileHudLayout()) {
+            hud.style.cursor = 'grab';
+            if (didMove && !hud.classList.contains('hidden')) {
+                const rect = hud.getBoundingClientRect();
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+                } catch (e) { /* ignore */ }
+            }
+        }
     };
 
     hud.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || isMobileHudLayout()) return;
         if (!e.target.closest('button')) {
             e.stopPropagation();
         }
@@ -10075,16 +10171,34 @@ function initDraggableLyricsHUD() {
     window.addEventListener('mouseup', onEnd);
 
     hud.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
+        if (e.touches.length !== 1 || isMobileHudLayout()) return;
         if (!e.target.closest('button')) {
             e.stopPropagation();
         }
         onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
     }, { passive: true });
     window.addEventListener('touchmove', (e) => {
-        if (!isDragging || e.touches.length !== 1) return;
-        e.preventDefault();
+        if (!isPointerDown || e.touches.length !== 1) return;
+        if (isMobileHudLayout()) {
+            isPointerDown = false;
+            hasMoved = false;
+            clearInlinePosition();
+            return;
+        }
+        if (hasMoved) e.preventDefault();
         onMove(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: false });
     window.addEventListener('touchend', onEnd);
+
+    // Re-sync whenever window resizes/rotates or HUD visibility toggles
+    window.addEventListener('resize', syncHudLayout);
+    window.addEventListener('orientationchange', () => setTimeout(syncHudLayout, 50));
+    const visibilityObserver = new MutationObserver(() => {
+        if (!hud.classList.contains('hidden')) {
+            syncHudLayout();
+        }
+    });
+    visibilityObserver.observe(hud, { attributes: true, attributeFilter: ['class'] });
+
+    syncHudLayout();
 }

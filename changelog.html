@@ -309,6 +309,24 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.440</span>
+                    <span class="version-date">December 14, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Mobile UI, Lyrics HUD &amp; Guitar Mode Audio Improvements:</strong>
+                            <ul>
+                                <li><strong>Import Song Button Label Fix:</strong> Removed legacy mobile CSS pseudo-element rule so the green Import Song button in the Add New Song modal no longer shows duplicate <code>import</code> text on mobile and smaller screens.</li>
+                                <li><strong>Clean Piano Audio in Guitar Mode:</strong> Updated chord playback in Guitar mode (Scrolling Chords timeline, Song Detail Modal, Guitar Chord Overlay, Guitar Chord Trainer, and Chord Library) to use the clean Piano synth sound and voicing instead of 6-string guitar-strum synthesis, eliminating Web Audio clipping and crackling.</li>
+                                <li><strong>Mobile Lyrics HUD Recovery &amp; Stability:</strong> Purged off-screen mobile <code>lyrics_hud_position</code> coordinates, kept mobile Portrait and Landscape lyrics HUD positioning responsive via CSS, and improved button contrast on mobile portrait.</li>
+                                <li><strong>Mobile Portrait Timeline Header &amp; Transport Controls:</strong> Moved the Rewind and Play/Pause buttons (sized at 44&times;44px) to flank the left and right sides of the YouTube mini player on mobile portrait and reserved a dedicated top-right gutter for the Minimize and Close buttons so toolbar icons no longer overlap.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.438</span>
                     <span class="version-date">December 3, 2026</span>
                 </div>

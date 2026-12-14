@@ -115,7 +115,10 @@ class PianoAudioPlayer {
         // Try to load saved sound
         if (typeof localStorage !== 'undefined') {
             const saved = localStorage.getItem('piano_audio_sound');
-            if (saved && this.soundProfiles[saved]) {
+            if (saved === 'guitar-strum') {
+                this.currentSound = 'piano';
+                localStorage.setItem('piano_audio_sound', 'piano');
+            } else if (saved && this.soundProfiles[saved]) {
                 this.currentSound = saved;
             }
         }

@@ -149,7 +149,7 @@ class GuitarChordTrainer {
         // 1. Initialize Audio Player
         try {
             await this.audioPlayer.initialize();
-            this.audioPlayer.setSound('guitar-strum');
+            this.audioPlayer.setSound('piano');
         } catch (e) {
             console.error('Audio initialization failed:', e);
         }
@@ -842,8 +842,8 @@ class GuitarChordTrainer {
 
         if (notes.length > 0) {
             this.audioPlayer.initialize().then(() => {
-                this.audioPlayer.setSound('guitar-strum');
-                this.audioPlayer.playChord(notes, 2.5, 0.4, 0.035, true);
+                this.audioPlayer.setSound('piano');
+                this.audioPlayer.playChord(notes, 1.0, 0.6, 0.02, false);
             });
         }
     }
@@ -851,10 +851,10 @@ class GuitarChordTrainer {
     strumChord(chordName) {
         if (!this.isAudioEnabled) return;
         this.audioPlayer.initialize().then(() => {
-            this.audioPlayer.setSound('guitar-strum');
-            const chord = this.chordParser.parseGuitarChord(chordName, window.GuitarChordDatabase);
+            this.audioPlayer.setSound('piano');
+            const chord = this.chordParser.parse(chordName);
             if (chord && chord.notes) {
-                this.audioPlayer.playChord(chord.notes, 3.0, 0.5, 0.035, true);
+                this.audioPlayer.playChord(chord.notes, 1.0);
             }
         });
     }
