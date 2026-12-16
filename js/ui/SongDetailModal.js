@@ -1243,6 +1243,63 @@ class SongDetailModal {
                     }
                 }
 
+                // 3.5 Save Full Lyrics (Live Lyric Line Timestamping from Timeline HUD)
+                else if (event.data.type === 'saveFullLyrics' && this.currentSongId) {
+                    const updatedLyrics = typeof event.data.fullLyrics === 'string' ? event.data.fullLyrics : '';
+                    console.log('SongDetailModal: Received saveFullLyrics from Timeline');
+
+                    try {
+                        const song = this.songManager.getSongById(this.currentSongId);
+                        const updates = { fullLyrics: updatedLyrics };
+                        if (song && song.lyrics) {
+                            updates.lyrics = updatedLyrics;
+                        }
+                        if (event.data.lyricOffset !== undefined) {
+                            updates.lyricOffset = event.data.lyricOffset;
+                            if (this.lyricOffsetInput) {
+                                this.lyricOffsetInput.value = event.data.lyricOffset ? Number(event.data.lyricOffset).toFixed(2) : '';
+                            }
+                        }
+
+                        if (this.fullLyricsInput) {
+                            this.fullLyricsInput.value = updatedLyrics;
+                        }
+                        if (this.lyricsStatusText) {
+                            const hasLyrics = updatedLyrics.trim() !== '';
+                            this.lyricsStatusText.style.display = hasLyrics ? 'block' : 'none';
+                        }
+                        const lyricsBadge = document.getElementById('lyricsAlertBadge');
+                        if (lyricsBadge) {
+                            lyricsBadge.classList.toggle('hidden', updatedLyrics.trim() !== '');
+                        }
+
+                        // FORK CHECK: If this is a public song we don't own, fork it first
+                        if (song && song.isPublic && !this.songManager.canEditPublicSong(song)) {
+                            console.log('SongDetailModal: Forking public song on saveFullLyrics...');
+                            const newSong = await this.forkCurrentSong(updates);
+                            if (newSong && this.scrollingChordsFrame && this.scrollingChordsFrame.contentWindow) {
+                                this.scrollingChordsFrame.contentWindow.postMessage({ type: 'songForked', newSongId: newSong.id }, '*');
+                            }
+                            return;
+                        }
+
+                        await this.songManager.updateSong(this.currentSongId, updates);
+                        if (this.originalSongData) {
+                            this.originalSongData.fullLyrics = updatedLyrics;
+                            if (updates.lyricOffset !== undefined) {
+                                this.originalSongData.lyricOffset = updates.lyricOffset;
+                            }
+                        }
+                        if (this.lyricsOverlay && !this.lyricsOverlay.classList.contains('hidden')) {
+                            this.updateLyricsTickerContent();
+                        }
+                        this.checkForChanges();
+                        console.log('Full lyrics updated and saved to database.');
+                    } catch (e) {
+                        console.error('Error saving full lyrics from timeline:', e);
+                    }
+                }
+
                 // 4. Update Chord Block from Inline Editor in Timeline
                 else if (event.data.type === 'updateChordBlock' && this.currentSongId) {
                     const { sectionType, text, title } = event.data;
@@ -2399,6 +2456,20 @@ class SongDetailModal {
             });
         });
 
+        // ── REMOVE chord block buttons (one per section) ────────────────────
+        document.querySelectorAll('.remove-block-btn').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+            });
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+                const sectionKey = btn.dataset.section || '';
+                this.handleRemoveChordBlock(sectionKey);
+            });
+        });
+
         // ── TAB insert buttons (one per section) ─────────────────────────────
         document.querySelectorAll('.tab-insert-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -2407,6 +2478,58 @@ class SongDetailModal {
                 this.openTabViewerForSection(section);
             });
         });
+    }
+
+    /**
+     * Clears the chords, block label, and notes/cue line for the given chord block section.
+     */
+    handleRemoveChordBlock(key) {
+        const section = this.sections ? this.sections[key] : null;
+        if (!section) return;
+
+        // Clear the block label (title)
+        if (section.title) {
+            section.title.textContent = '';
+        }
+
+        // Clear cue / notes line if present
+        if (section.cue) {
+            section.cue.value = '';
+        }
+
+        // Clear entered chords and exit edit mode if active
+        if (section.editInput) {
+            const isEditing = !section.editInput.classList.contains('hidden');
+            section.editInput.value = '';
+            section.initialEditValue = '';
+            if (isEditing) {
+                section.section.classList.remove('editing');
+                section.editInput.classList.add('hidden');
+                if (section.applyBtn) section.applyBtn.classList.add('hidden');
+                if (section.content) section.content.classList.remove('hidden');
+
+                const anyEditing = Object.keys(this.sections).some(k => this.sections[k] && this.sections[k].editInput && !this.sections[k].editInput.classList.contains('hidden'));
+                if (!anyEditing && this.cofWidget) {
+                    this.cofWidget.classList.add('hidden');
+                }
+            }
+        }
+
+        // Re-render empty chord block
+        this.renderChordBlock(key, '');
+
+        // Update Circle of Fifths block selector pill label if open
+        if (this.cofWidget) {
+            const defaultLabels = { verse: 'Block 1', chorus: 'Block 2', preChorus: 'Block 3', bridge: 'Block 4' };
+            const pill = this.cofWidget.querySelector(`.cof-block-pill[data-block="${key}"]`);
+            if (pill) {
+                pill.textContent = defaultLabels[key] || key;
+            }
+        }
+
+        // Trigger change detection so Save button appears
+        this.hasUnsavedChanges = true;
+        this.checkForChanges();
     }
 
     /**
@@ -3653,16 +3776,16 @@ class SongDetailModal {
                 artist: song.artist || '',
                 title: song.title || '',
                 verse: song.verse || '',
-                verseTitle: song.verseTitle || 'Block 1',
+                verseTitle: song.verseTitle !== undefined ? song.verseTitle : 'Block 1',
                 verseCue: song.verseCue || '',
                 preChorus: song.preChorus || '',
-                preChorusTitle: song.preChorusTitle || 'Block 3',
+                preChorusTitle: song.preChorusTitle !== undefined ? song.preChorusTitle : 'Block 3',
                 preChorusCue: song.preChorusCue || '',
                 chorus: song.chorus || '',
-                chorusTitle: song.chorusTitle || 'Block 2',
+                chorusTitle: song.chorusTitle !== undefined ? song.chorusTitle : 'Block 2',
                 chorusCue: song.chorusCue || '',
                 bridge: song.bridge || '',
-                bridgeTitle: song.bridgeTitle || 'Block 4',
+                bridgeTitle: song.bridgeTitle !== undefined ? song.bridgeTitle : 'Block 4',
                 bridgeCue: song.bridgeCue || '',
                 key: song.key || '',
                 tempo: song.tempo || (song.chordData ? song.chordData.tempo : '') || '',
@@ -4123,16 +4246,16 @@ class SongDetailModal {
                 artist: savedSong.artist || '',
                 title: savedSong.title || '',
                 verse: savedSong.verse || '',
-                verseTitle: savedSong.verseTitle || 'Block 1',
+                verseTitle: savedSong.verseTitle !== undefined ? savedSong.verseTitle : 'Block 1',
                 verseCue: savedSong.verseCue || '',
                 preChorus: savedSong.preChorus || '',
-                preChorusTitle: savedSong.preChorusTitle || 'Block 3',
+                preChorusTitle: savedSong.preChorusTitle !== undefined ? savedSong.preChorusTitle : 'Block 3',
                 preChorusCue: savedSong.preChorusCue || '',
                 chorus: savedSong.chorus || '',
-                chorusTitle: savedSong.chorusTitle || 'Block 2',
+                chorusTitle: savedSong.chorusTitle !== undefined ? savedSong.chorusTitle : 'Block 2',
                 chorusCue: savedSong.chorusCue || '',
                 bridge: savedSong.bridge || '',
-                bridgeTitle: savedSong.bridgeTitle || 'Block 4',
+                bridgeTitle: savedSong.bridgeTitle !== undefined ? savedSong.bridgeTitle : 'Block 4',
                 bridgeCue: savedSong.bridgeCue || '',
                 key: savedSong.key || '',
                 tempo: savedSong.tempo || (savedSong.chordData ? savedSong.chordData.tempo : '') || '',
@@ -4516,7 +4639,7 @@ class SongDetailModal {
             songTitle: song.title,
             title: (song.artist || '') + ' - ' + (song.title || ''),
             suggestedChords: suggestedChordsGrouped,
-            fullLyrics: song.fullLyrics || '', // Pass lyrics for HUD
+            fullLyrics: (this.fullLyricsInput && this.fullLyricsInput.value.trim()) ? this.fullLyricsInput.value : (song.fullLyrics || ''), // Pass lyrics for HUD
             lyrics: song.lyrics || '', // Fallback
             lyricOffset: song.lyricOffset || 0, // New Offset
             lastPosition: lastPosition, // Restore last playback position
@@ -4822,12 +4945,13 @@ class SongDetailModal {
         this.updateNavigationButtons();
 
         // Render sections
+        const defaultBlockTitles = { verse: 'Block 1', chorus: 'Block 2', preChorus: 'Block 3', bridge: 'Block 4' };
         Object.keys(this.sections).forEach(key => {
             const section = this.sections[key];
             if (!section) return;
 
             const text = song[key] || '';
-            const title = song[key + 'Title'] || `Block ${Object.keys(this.sections).indexOf(key) + 1}`;
+            const title = song[key + 'Title'] !== undefined ? song[key + 'Title'] : (defaultBlockTitles[key] || `Block ${Object.keys(this.sections).indexOf(key) + 1}`);
             const cue = song[key + 'Cue'] || '';
 
             if (section.title) section.title.textContent = title;
@@ -5794,16 +5918,16 @@ class SongDetailModal {
                 artist: savedSong.artist || '',
                 title: savedSong.title || '',
                 verse: savedSong.verse || '',
-                verseTitle: savedSong.verseTitle || 'Block 1',
+                verseTitle: savedSong.verseTitle !== undefined ? savedSong.verseTitle : 'Block 1',
                 verseCue: savedSong.verseCue || '',
                 preChorus: savedSong.preChorus || '',
-                preChorusTitle: savedSong.preChorusTitle || 'Block 3',
+                preChorusTitle: savedSong.preChorusTitle !== undefined ? savedSong.preChorusTitle : 'Block 3',
                 preChorusCue: savedSong.preChorusCue || '',
                 chorus: savedSong.chorus || '',
-                chorusTitle: savedSong.chorusTitle || 'Block 2',
+                chorusTitle: savedSong.chorusTitle !== undefined ? savedSong.chorusTitle : 'Block 2',
                 chorusCue: savedSong.chorusCue || '',
                 bridge: savedSong.bridge || '',
-                bridgeTitle: savedSong.bridgeTitle || 'Block 4',
+                bridgeTitle: savedSong.bridgeTitle !== undefined ? savedSong.bridgeTitle : 'Block 4',
                 bridgeCue: savedSong.bridgeCue || '',
                 key: savedSong.key || '',
                 tempo: savedSong.tempo || (savedSong.chordData ? savedSong.chordData.tempo : '') || '',
@@ -6197,6 +6321,9 @@ class SongDetailModal {
             const val = this.originalSongData.verse || '';
             this.sections.verse.editInput.value = val;
             this.renderChordBlock('verse', val);
+            if (this.sections.verse.title) {
+                this.sections.verse.title.textContent = this.originalSongData.verseTitle !== undefined ? this.originalSongData.verseTitle : 'Block 1';
+            }
             if (this.sections.verse.cue) {
                 this.sections.verse.cue.value = this.originalSongData.verseCue || '';
             }
@@ -6205,6 +6332,9 @@ class SongDetailModal {
             const val = this.originalSongData.preChorus || '';
             this.sections.preChorus.editInput.value = val;
             this.renderChordBlock('preChorus', val);
+            if (this.sections.preChorus.title) {
+                this.sections.preChorus.title.textContent = this.originalSongData.preChorusTitle !== undefined ? this.originalSongData.preChorusTitle : 'Block 3';
+            }
             if (this.sections.preChorus.cue) {
                 this.sections.preChorus.cue.value = this.originalSongData.preChorusCue || '';
             }
@@ -6213,6 +6343,9 @@ class SongDetailModal {
             const val = this.originalSongData.chorus || '';
             this.sections.chorus.editInput.value = val;
             this.renderChordBlock('chorus', val);
+            if (this.sections.chorus.title) {
+                this.sections.chorus.title.textContent = this.originalSongData.chorusTitle !== undefined ? this.originalSongData.chorusTitle : 'Block 2';
+            }
             if (this.sections.chorus.cue) {
                 this.sections.chorus.cue.value = this.originalSongData.chorusCue || '';
             }
@@ -6221,6 +6354,9 @@ class SongDetailModal {
             const val = this.originalSongData.bridge || '';
             this.sections.bridge.editInput.value = val;
             this.renderChordBlock('bridge', val);
+            if (this.sections.bridge.title) {
+                this.sections.bridge.title.textContent = this.originalSongData.bridgeTitle !== undefined ? this.originalSongData.bridgeTitle : 'Block 4';
+            }
             if (this.sections.bridge.cue) {
                 this.sections.bridge.cue.value = this.originalSongData.bridgeCue || '';
             }

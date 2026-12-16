@@ -325,6 +325,12 @@ const GuitarChordDatabase = {
         frets: ["x", 0, 2, 1, 2, 0],
         fingers: [0, 0, 2, 1, 3, 0]
     },
+    "D#maj7": {
+        baseFret: 6,
+        frets: ["x", 6, 8, 7, 8, 6],
+        barre: { fret: 6, fromString: 2, toString: 6 },
+        fingers: [0, 1, 3, 2, 4, 1]
+    },
     "Ebmaj7": {
         baseFret: 6,
         frets: ["x", 6, 8, 7, 8, 6],
@@ -336,6 +342,11 @@ const GuitarChordDatabase = {
         frets: ["x", 2, 4, 3, 4, 2],
         barre: { fret: 2, fromString: 2, toString: 6 },
         fingers: [0, 1, 3, 2, 4, 1]
+    },
+    "G#maj7": {
+        baseFret: 4,
+        frets: [4, "x", 5, 5, 4, "x"],
+        fingers: [1, 0, 3, 4, 2, 0]
     },
     "Abmaj7": {
         baseFret: 4,

@@ -1841,6 +1841,8 @@ tbody tr.public-song.keyboard-highlighted {
     user-select: text;
 }
 
+#songDetailModal.public-read-only .remove-block-btn,
+#songDetailModal.public-read-only .text-insert-btn,
 #songDetailModal.public-read-only .bar-divider-btn,
 #songDetailModal.public-read-only .chord-editor-btn,
 #songDetailModal.public-read-only .chord-section-edit-btn,
@@ -11337,6 +11339,30 @@ div.song-detail-practice-controls {
 .header-action-btn svg {
     width: 12px;
     height: 12px;
+}
+
+/* REMOVE chord block button in section headers */
+.remove-block-btn {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    border: 1px solid #b91c1c !important;
+    color: #ffffff !important;
+    width: auto !important;
+    padding: 0 7px !important;
+}
+
+.remove-block-btn:hover {
+    background: #b91c1c !important;
+    transform: translateY(-1px) scale(1.04) !important;
+}
+
+.remove-block-label {
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #ffffff;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 /* TAB insert button in section headers */

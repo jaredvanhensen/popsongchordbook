@@ -150,6 +150,8 @@ window.addEventListener('beforeunload', () => {
 let lyricsEnabled = true;
 let isTextMode = false;
 let parsedLyrics = []; // Array of { time: seconds, text: string }
+let lyricDocumentLines = []; // Preserves full document structure (timed, untimed, empty, meta lines)
+let isStampingUntimedLyrics = false; // True while stamping untimed lyric lines one-by-one
 let originalChordsJson = '[]'; // For change detection
 let originalTempo = null; // For tempo change detection (null if unknown)
 let originalBarOffset = 0; // For bar offset change detection
@@ -910,6 +912,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // Mode Toggles
     const textModeBtn = document.getElementById('textModeBtn');
     if (textModeBtn) textModeBtn.addEventListener('click', toggleTextMode);
+
+    const stampLyricBtn = document.getElementById('stampLyricBtn');
+    if (stampLyricBtn) {
+        let handledOnPointerDown = false;
+        stampLyricBtn.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const queue = getUntimedLyricQueue();
+            if (queue.untimedCount > 0) {
+                e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+                handledOnPointerDown = true;
+                handleStampCurrentLyricLine(e);
+            }
+        });
+        stampLyricBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (handledOnPointerDown) {
+                handledOnPointerDown = false;
+                return;
+            }
+            handleStampCurrentLyricLine(e);
+        });
+    }
 
     const closeTextModeBtn = document.getElementById('closeTextModeBtn');
     if (closeTextModeBtn) closeTextModeBtn.addEventListener('click', toggleTextMode);
@@ -3634,11 +3659,14 @@ function renderSuggestedChords(groups) {
         // Helper to determine block type for toolbar chord pill color coding
         const getBlockType = (group, groupIdx) => {
             const secName = (group && group.section ? String(group.section) : '').toUpperCase();
-            if (secName.includes('VERSE')) return 'verse';
-            if (secName.includes('CHORUS')) return 'chorus';
-            if (secName.includes('BRIDGE')) return 'bridge';
+            // Check PRE / PRE-CHORUS before CHORUS so "PRE-CHORUS" or "PRE-CHORUS & BRIDGE" gets green, not orange
+            if (/\bPRE[-\s]?CHORUS\b/.test(secName) || /\bPRE\b/.test(secName)) return 'green';
             if (secName.includes('SOLO')) return 'green';
-            if (secName.includes('PRE')) return 'green';
+            if (secName.includes('VERSE')) return 'verse';
+            // Only treat as Chorus when CHORUS is not part of PRE-CHORUS or POST-CHORUS
+            const secNameWithoutPrePost = secName.replace(/\b(PRE|POST)[-\s]?CHORUS\b/g, '');
+            if (/\bCHORUS\b/.test(secNameWithoutPrePost)) return 'chorus';
+            if (secName.includes('BRIDGE')) return 'bridge';
             if (secName.includes('INTRO')) return 'intro';
             if (secName.includes('OUTRO')) return 'outro';
             if (secName.includes('INSTRUMENTAL')) return 'instrumental';
@@ -4027,34 +4055,57 @@ function loadData(data, url, title, inputSuggestedChords = [], artist = '', song
             originalUseFlatNotation = !!data.useFlatNotation;
         }
 
-        // Parse lyrics if available
+        // Parse lyrics if available (both timestamped and untimed plain lyrics)
         parsedLyrics = [];
+        lyricDocumentLines = [];
+        isStampingUntimedLyrics = false;
         if (inputFullLyrics || inputLyrics) {
             const rawLyrics = inputFullLyrics || inputLyrics;
-            if (LyricsParser.hasTimestamps(rawLyrics)) {
-                parsedLyrics = LyricsParser.parse(rawLyrics);
+            lyricDocumentLines = parseLyricDocument(rawLyrics);
+            const lyricEntries = lyricDocumentLines.filter(l => l.type === 'lyric');
+            const untimedEntries = lyricEntries.filter(l => !l.timed);
+            const timedEntries = lyricEntries.filter(l => l.timed);
 
-                // Apply LyricSync offset
-                currentLyricOffset = parseFloat(inputLyricOffset) || 0;
-                originalLyricOffset = currentLyricOffset;
-                if (currentLyricOffset) {
-                    parsedLyrics.forEach(l => l.time += currentLyricOffset);
+            if (lyricEntries.length > 0) {
+                // Restore user's profile lyrics setting so previous empty-lyric songs don't keep HUD disabled
+                lyricsEnabled = localStorage.getItem(`feature-lyrics-enabled-${currentUid}`) !== 'false';
+
+                if (timedEntries.length > 0) {
+                    currentLyricOffset = parseFloat(inputLyricOffset) || 0;
+                    originalLyricOffset = currentLyricOffset;
+                } else {
+                    // Purely untimed lyrics: start with clean 0 offset and enter live stamping display
+                    currentLyricOffset = 0;
+                    originalLyricOffset = 0;
+                    isStampingUntimedLyrics = true;
                 }
 
-                console.log('Scrolling Chords: Timtimestamped lyrics detected and parsed.', parsedLyrics.length, 'lines, offset:', currentLyricOffset);
-                if (toggleLyricsBtn) toggleLyricsBtn.classList.remove('hidden');
-                if (syncFirstLyricBtn) syncFirstLyricBtn.classList.remove('hidden'); // Show sync helper
+                rebuildParsedLyricsFromDocument();
 
-                // Show HUD if enabled by default
-                if (lyricsEnabled) {
-                    if (lyricsHUD) lyricsHUD.classList.remove('hidden');
-                    if (toggleLyricsBtn) toggleLyricsBtn.classList.add('active');
+                if (toggleLyricsBtn) {
+                    toggleLyricsBtn.classList.remove('hidden');
+                    toggleLyricsBtn.classList.toggle('active', lyricsEnabled);
+                }
+                const pureLyricsBtn = document.getElementById('pureLyricsBtn');
+                if (pureLyricsBtn) {
+                    pureLyricsBtn.classList.toggle('active', lyricsEnabled);
+                }
+                if (syncFirstLyricBtn) {
+                    syncFirstLyricBtn.classList.toggle('hidden', parsedLyrics.length === 0);
+                }
+
+                if (lyricsEnabled && lyricsHUD) {
+                    if (untimedEntries.length > 0 || parsedLyrics.length > 0) {
+                        lyricsHUD.classList.remove('hidden');
+                    }
                 }
             } else {
+                updateStampLyricBtnUI();
                 if (syncFirstLyricBtn) syncFirstLyricBtn.classList.add('hidden');
                 hideLyricsHUD();
             }
         } else {
+            updateStampLyricBtnUI();
             if (syncFirstLyricBtn) syncFirstLyricBtn.classList.add('hidden');
             hideLyricsHUD();
         }
@@ -4367,11 +4418,244 @@ function toggleLyricsHUD() {
         lyricsHUD.classList.remove('hidden');
         if (toggleLyricsBtn) toggleLyricsBtn.classList.add('active');
         if (pureLyricsBtn) pureLyricsBtn.classList.add('active');
+        updateLoop();
     } else {
         hideLyricsHUD();
     }
     if (typeof validateAndApplyChordZoom === 'function') {
         setTimeout(validateAndApplyChordZoom, 50);
+    }
+}
+
+function parseLyricDocument(rawText) {
+    if (!rawText) return [];
+    const lines = String(rawText).split(/\r?\n/);
+    const lrcRegex = /^\s*\[(\d+):(\d+(?:\.\d+)?)\](.*)$/;
+    const metaRegex = /^\s*\[(ti|ar|al|au|length|by|offset|re|ve):.*\]\s*$/i;
+    const doc = [];
+
+    for (const rawLine of lines) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+            doc.push({ type: 'empty', raw: '' });
+            continue;
+        }
+        if (metaRegex.test(trimmed)) {
+            doc.push({ type: 'meta', raw: trimmed });
+            continue;
+        }
+        const match = trimmed.match(lrcRegex);
+        if (match) {
+            const mins = parseInt(match[1], 10);
+            const secs = parseFloat(match[2]);
+            const lyricText = match[3].trim();
+            doc.push({
+                type: 'lyric',
+                timed: true,
+                rawTime: (mins * 60) + secs,
+                text: lyricText,
+                originalRaw: trimmed
+            });
+        } else {
+            doc.push({
+                type: 'lyric',
+                timed: false,
+                rawTime: null,
+                text: trimmed
+            });
+        }
+    }
+    return doc;
+}
+
+function formatLrcTimestamp(totalSeconds) {
+    const clamped = Math.max(0, Number(totalSeconds) || 0);
+    const wholeCentis = Math.round(clamped * 100);
+    const mins = Math.floor(wholeCentis / 6000);
+    const remCentis = wholeCentis % 6000;
+    const secs = Math.floor(remCentis / 100);
+    const centis = remCentis % 100;
+    return `[${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}]`;
+}
+
+function serializeLyricDocument() {
+    return lyricDocumentLines.map(entry => {
+        if (entry.type === 'empty') return '';
+        if (entry.type === 'meta') return entry.raw;
+        if (entry.timed) {
+            return entry.originalRaw || `${formatLrcTimestamp(entry.rawTime)} ${entry.text}`;
+        }
+        return entry.text;
+    }).join('\n');
+}
+
+function getUntimedLyricQueue() {
+    const lyricOnly = lyricDocumentLines.filter(l => l.type === 'lyric');
+    if (lyricOnly.length === 0) {
+        return { nextUntimed: null, followingLine: null, untimedCount: 0, totalCount: 0 };
+    }
+    const firstUntimedIdx = lyricOnly.findIndex(l => !l.timed);
+    if (firstUntimedIdx === -1) {
+        return { nextUntimed: null, followingLine: null, untimedCount: 0, totalCount: lyricOnly.length };
+    }
+    const untimedCount = lyricOnly.filter(l => !l.timed).length;
+    return {
+        nextUntimed: lyricOnly[firstUntimedIdx],
+        followingLine: lyricOnly[firstUntimedIdx + 1] || null,
+        untimedCount,
+        totalCount: lyricOnly.length
+    };
+}
+
+function updateStampLyricBtnUI() {
+    const btn = document.getElementById('stampLyricBtn');
+    if (!btn) return;
+    const queue = getUntimedLyricQueue();
+    if (queue.totalCount === 0) {
+        btn.classList.add('hidden');
+        btn.classList.remove('ready-to-stamp');
+        return;
+    }
+    btn.classList.remove('hidden');
+    if (queue.untimedCount > 0) {
+        const currentNum = (queue.totalCount - queue.untimedCount) + 1;
+        btn.classList.add('ready-to-stamp');
+        btn.title = `Timestamp current lyric line (${currentNum}/${queue.totalCount}) — click when line is sung`;
+    } else {
+        btn.classList.remove('ready-to-stamp');
+        btn.title = 'All lyric lines timestamped (click to re-timestamp from line 1)';
+    }
+}
+
+function rebuildParsedLyricsFromDocument() {
+    const offset = currentLyricOffset || 0;
+    parsedLyrics = lyricDocumentLines
+        .filter(l => l.type === 'lyric' && l.timed && typeof l.rawTime === 'number')
+        .map(l => ({
+            time: l.rawTime + offset,
+            text: l.text
+        }))
+        .sort((a, b) => a.time - b.time);
+    updateStampLyricBtnUI();
+}
+
+function getCurrentTimelinePlaybackTime() {
+    const now = performance.now();
+    if (isPlaying) {
+        if (youtubePlayer && youtubePlayerContainer && !youtubePlayerContainer.classList.contains('hidden') &&
+            typeof youtubePlayer.getPlayerState === 'function' && youtubePlayer.getPlayerState() === 1) {
+            const ytTime = youtubePlayer.getCurrentTime();
+            if (Number.isFinite(ytTime) && !Number.isNaN(ytTime)) {
+                return Math.max(0, ytTime);
+            }
+        }
+        return Math.max(0, (now - (startTime || now)) / 1000);
+    }
+    return Math.max(0, pauseTime || 0);
+}
+
+function handleStampCurrentLyricLine(e) {
+    if (e) {
+        e.stopPropagation();
+        if (e.cancelable) e.preventDefault();
+    }
+
+    const lyricOnly = lyricDocumentLines.filter(l => l.type === 'lyric');
+    if (lyricOnly.length === 0) return;
+
+    const firstUntimed = lyricOnly.find(l => !l.timed);
+
+    // If all lyric lines are already timestamped, ask confirmation before resetting from line 1
+    if (!firstUntimed) {
+        const resetAndStartStamping = () => {
+            lyricDocumentLines.forEach(entry => {
+                if (entry.type === 'lyric') {
+                    entry.timed = false;
+                    entry.rawTime = null;
+                    delete entry.originalRaw;
+                }
+            });
+            currentLyricOffset = 0;
+            originalLyricOffset = 0;
+            isStampingUntimedLyrics = true;
+            rebuildParsedLyricsFromDocument();
+            markers = markers.filter(m => m.type !== 'lyrics-sync');
+            if (syncFirstLyricBtn) syncFirstLyricBtn.classList.add('hidden');
+            renderStaticElements();
+            updateLoop();
+
+            const serialized = serializeLyricDocument();
+            window.parent.postMessage({
+                type: 'saveFullLyrics',
+                fullLyrics: serialized,
+                lyricOffset: 0
+            }, '*');
+        };
+
+        if (window.confirmationModal && typeof window.confirmationModal.show === 'function') {
+            window.confirmationModal.show(
+                'Re-timestamp Lyrics',
+                'All lyric lines already have timestamps. Clear existing timestamps and re-timestamp line-by-line from the first line?',
+                resetAndStartStamping,
+                null,
+                'Start from Line 1',
+                'Cancel',
+                'primary'
+            );
+        } else if (confirm('All lyric lines already have timestamps. Clear existing timestamps and start from line 1?')) {
+            resetAndStartStamping();
+        }
+        return;
+    }
+
+    const playbackTime = getCurrentTimelinePlaybackTime();
+    const hadAnyTimedBefore = lyricOnly.some(l => l.timed);
+    if (!hadAnyTimedBefore) {
+        currentLyricOffset = 0;
+        originalLyricOffset = 0;
+    }
+    const rawStampTime = Math.max(0, playbackTime - (currentLyricOffset || 0));
+
+    firstUntimed.timed = true;
+    firstUntimed.rawTime = rawStampTime;
+    delete firstUntimed.originalRaw;
+
+    const btn = document.getElementById('stampLyricBtn');
+    if (btn) {
+        btn.classList.add('stamped-flash');
+        setTimeout(() => btn.classList.remove('stamped-flash'), 180);
+    }
+
+    const remainingUntimed = lyricOnly.filter(l => !l.timed).length;
+    isStampingUntimedLyrics = remainingUntimed > 0;
+
+    rebuildParsedLyricsFromDocument();
+
+    if (!hadAnyTimedBefore && parsedLyrics.length > 0) {
+        if (syncFirstLyricBtn) syncFirstLyricBtn.classList.remove('hidden');
+        markers = markers.filter(m => m.type !== 'lyrics-sync');
+        markers.push({
+            time: parsedLyrics[0].time,
+            label: 'First Lyric',
+            type: 'lyrics-sync'
+        });
+        renderStaticElements();
+    }
+
+    updateLoop();
+    if (isTextMode && typeof generateTextModeContent === 'function') {
+        generateTextModeContent();
+    }
+
+    const updatedFullLyrics = serializeLyricDocument();
+    window.parent.postMessage({
+        type: 'saveFullLyrics',
+        fullLyrics: updatedFullLyrics,
+        lyricOffset: currentLyricOffset || 0
+    }, '*');
+
+    if (remainingUntimed === 0 && typeof showChordZoomToast === 'function') {
+        showChordZoomToast(`✅ All ${lyricOnly.length} lyric lines timestamped & saved!`);
     }
 }
 
@@ -6250,49 +6534,77 @@ function updateLoop() {
         window._lastUIUpdate = now;
     }
 
-    // Update Lyrics HUD (Advanced Lookahead Logic)
-    if (lyricsEnabled && parsedLyrics.length > 0) {
-        const firstLyricTime = parsedLyrics[0].time;
-        const nextIdx = parsedLyrics.findIndex(l => l.time > playbackTime);
-        const activeIdx = parsedLyrics.findLastIndex(l => l.time <= playbackTime);
+    // Update Lyrics HUD (Advanced Lookahead + Live Timestamping Logic)
+    const songMapEl = document.getElementById('songMapOverlay');
+    const isSongMapOpen = songMapEl && !songMapEl.classList.contains('hidden');
+    const untimedQueue = getUntimedLyricQueue();
+    const hasAnyLyrics = parsedLyrics.length > 0 || untimedQueue.untimedCount > 0;
 
+    if (lyricsEnabled && hasAnyLyrics && !isSongMapOpen) {
         let line1Text = '';
         let line2Text = '';
+        let shouldShowHUD = true;
 
-        // Check if we haven't reached the first lyric yet
-        if (playbackTime < firstLyricTime) {
-            line1Text = '';
-            if (playbackTime >= firstLyricTime - 4) {
-                line2Text = parsedLyrics[0].text;
-            } else {
-                line2Text = '';
-            }
-        } else {
-            // Priority Logic for active/subsequent lyrics:
-            // 1. If we have an active lyric that started less than 10 seconds ago, Line 1 shows IT.
-            if (activeIdx !== -1 && (playbackTime - parsedLyrics[activeIdx].time) < 10) {
-                line1Text = parsedLyrics[activeIdx].text;
-                if (nextIdx !== -1) {
-                    line2Text = parsedLyrics[nextIdx].text;
-                }
-            } 
-            // 2. If no active lyric (pre-song) or it's old (solo), check for a 5s heads-up for the NEXT lyric.
-            else if (nextIdx !== -1 && parsedLyrics[nextIdx].time <= playbackTime + 5) {
-                line1Text = parsedLyrics[nextIdx].text;
-                if (nextIdx + 1 < parsedLyrics.length) {
-                    line2Text = parsedLyrics[nextIdx + 1].text;
-                }
-            }
-            // 3. Otherwise, Line 1 is empty (solo gap), Line 2 shows the next one coming up eventually.
-            else {
+        const lastTimedTime = parsedLyrics.length > 0 ? parsedLyrics[parsedLyrics.length - 1].time : -Infinity;
+        const showUntimedQueueNow = untimedQueue.untimedCount > 0 && (
+            parsedLyrics.length === 0 ||
+            isStampingUntimedLyrics ||
+            playbackTime >= lastTimedTime + 2.0
+        );
+
+        if (showUntimedQueueNow && untimedQueue.nextUntimed) {
+            line1Text = untimedQueue.nextUntimed.text;
+            line2Text = untimedQueue.followingLine ? untimedQueue.followingLine.text : '';
+            shouldShowHUD = true;
+        } else if (parsedLyrics.length > 0) {
+            const firstLyricTime = parsedLyrics[0].time;
+            const nextIdx = parsedLyrics.findIndex(l => l.time > playbackTime);
+            const activeIdx = parsedLyrics.findLastIndex(l => l.time <= playbackTime);
+
+            // Check if we haven't reached the first lyric yet
+            if (playbackTime < firstLyricTime) {
                 line1Text = '';
-                if (nextIdx !== -1) {
-                    line2Text = parsedLyrics[nextIdx].text;
-                } else if (activeIdx !== -1 && (playbackTime - parsedLyrics[activeIdx].time) < 15) {
-                    // Keep the very last lyric on line 1 for a bit longer at the final end
+                if (playbackTime >= firstLyricTime - 4 || untimedQueue.untimedCount > 0) {
+                    line2Text = parsedLyrics[0].text;
+                } else {
+                    line2Text = '';
+                }
+            } else {
+                // Priority Logic for active/subsequent lyrics:
+                // 1. If we have an active lyric that started less than 10 seconds ago, Line 1 shows IT.
+                if (activeIdx !== -1 && (playbackTime - parsedLyrics[activeIdx].time) < 10) {
                     line1Text = parsedLyrics[activeIdx].text;
+                    if (nextIdx !== -1) {
+                        line2Text = parsedLyrics[nextIdx].text;
+                    } else if (untimedQueue.nextUntimed) {
+                        line2Text = untimedQueue.nextUntimed.text;
+                    }
+                }
+                // 2. If no active lyric (pre-song) or it's old (solo), check for a 5s heads-up for the NEXT lyric.
+                else if (nextIdx !== -1 && parsedLyrics[nextIdx].time <= playbackTime + 5) {
+                    line1Text = parsedLyrics[nextIdx].text;
+                    if (nextIdx + 1 < parsedLyrics.length) {
+                        line2Text = parsedLyrics[nextIdx + 1].text;
+                    } else if (untimedQueue.nextUntimed) {
+                        line2Text = untimedQueue.nextUntimed.text;
+                    }
+                }
+                // 3. Otherwise, Line 1 is empty (solo gap), Line 2 shows the next one coming up eventually.
+                else {
+                    line1Text = '';
+                    if (nextIdx !== -1) {
+                        line2Text = parsedLyrics[nextIdx].text;
+                    } else if (untimedQueue.nextUntimed) {
+                        line2Text = untimedQueue.nextUntimed.text;
+                    } else if (activeIdx !== -1 && (playbackTime - parsedLyrics[activeIdx].time) < 15) {
+                        // Keep the very last lyric on line 1 for a bit longer at the final end
+                        line1Text = parsedLyrics[activeIdx].text;
+                    }
                 }
             }
+
+            // HUD Visibility Logic (Sync with lookahead; always show if untimed lines remain)
+            shouldShowHUD = untimedQueue.untimedCount > 0 || (playbackTime >= firstLyricTime - 4);
         }
 
         // Apply Updates (minimize DOM thrashing)
@@ -6305,8 +6617,6 @@ function updateLoop() {
             else lyricLine2.classList.add('hidden');
         }
 
-        // HUD Visibility Logic (Sync with lookahead)
-        const shouldShowHUD = playbackTime >= firstLyricTime - 4;
         if (shouldShowHUD) {
             if (lyricsHUD.classList.contains('hidden')) lyricsHUD.classList.remove('hidden');
         } else {
@@ -10017,10 +10327,11 @@ function initDraggableLyricsHUD() {
         if (alignBtn) {
             alignBtn.style.left = mobile ? '6px' : '46px';
         }
+        hud.classList.toggle('left-aligned', isLeft);
         if (isLeft) {
             hud.style.setProperty('text-align', 'left', 'important');
             hud.style.setProperty('padding-left', mobile ? '44px' : '88px', 'important');
-            hud.style.setProperty('padding-right', mobile ? '44px' : '48px', 'important');
+            hud.style.setProperty('padding-right', mobile ? '80px' : '88px', 'important');
         } else {
             hud.style.removeProperty('text-align');
             hud.style.removeProperty('padding-left');
