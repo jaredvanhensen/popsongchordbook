@@ -13410,3 +13410,65 @@ body.theme-high-contrast .stats-chart-label {
     outline: none;
     box-shadow: none;
 }
+
+/* ── Block 2 / Genre Column Toggle Button (PC / Landscape only) ────────────── */
+@media (min-width: 1081px) {
+    #songsTable thead th.chorus-column {
+        min-width: 135px;
+        padding-right: 28px !important;
+    }
+
+    #songsTable td.chorus-cell {
+        min-width: 135px;
+    }
+}
+
+.block2-genre-toggle-btn {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    width: 20px;
+    height: 18px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.16);
+    color: inherit;
+    cursor: pointer;
+    line-height: 1;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.block2-genre-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.55);
+    transform: scale(1.08);
+}
+
+.block2-genre-toggle-btn:active {
+    transform: scale(0.95);
+}
+
+body.theme-classic .block2-genre-toggle-btn {
+    background: rgba(146, 64, 14, 0.11);
+    border-color: rgba(146, 64, 14, 0.3);
+    color: #92400e;
+}
+
+body.theme-classic .block2-genre-toggle-btn:hover {
+    background: rgba(146, 64, 14, 0.23);
+    border-color: rgba(146, 64, 14, 0.5);
+}
+
+td.genre-mode-cell {
+    cursor: pointer;
+}
+
+@media (max-width: 1080px), (orientation: portrait) and (max-width: 1024px), print {
+    .block2-genre-toggle-btn {
+        display: none !important;
+    }
+}

@@ -14,9 +14,75 @@ class TableRenderer {
         this.tbody = document.getElementById('songsTableBody');
         this.selectedRowId = null;
         this.editingRowId = null;
+        this.lastRenderedSongs = [];
+        try {
+            this.block2ColumnMode = localStorage.getItem('pscb_block2_column_mode') === 'genre' ? 'genre' : 'block2';
+        } catch (e) {
+            this.block2ColumnMode = 'block2';
+        }
+        this.setupBlock2ColumnToggle();
+    }
+
+    setupBlock2ColumnToggle() {
+        const toggleBtn = document.getElementById('toggleBlock2GenreBtn');
+        this.updateBlock2HeaderUI();
+        if (!toggleBtn || toggleBtn.dataset.listenerBound === 'true') return;
+        toggleBtn.dataset.listenerBound = 'true';
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nextMode = this.block2ColumnMode === 'genre' ? 'block2' : 'genre';
+            this.setBlock2ColumnMode(nextMode);
+        });
+    }
+
+    setBlock2ColumnMode(mode) {
+        this.block2ColumnMode = mode === 'genre' ? 'genre' : 'block2';
+        try {
+            localStorage.setItem('pscb_block2_column_mode', this.block2ColumnMode);
+        } catch (err) {
+            console.warn('Could not persist Block 2 column mode:', err);
+        }
+        this.updateBlock2HeaderUI();
+        if (this.tbody) {
+            const wrapper = this.tbody.closest('.table-wrapper');
+            const prevScrollTop = wrapper ? wrapper.scrollTop : 0;
+            this.render(this.lastRenderedSongs || []);
+            if (wrapper) {
+                wrapper.scrollTop = prevScrollTop;
+            }
+        }
+    }
+
+    updateBlock2HeaderUI() {
+        const labelEl = document.getElementById('block2ColumnLabel');
+        const toggleBtn = document.getElementById('toggleBlock2GenreBtn');
+        const headerEl = document.getElementById('block2ColumnHeader');
+        const isGenre = this.block2ColumnMode === 'genre';
+        if (labelEl) {
+            labelEl.textContent = isGenre ? 'Genre' : 'Block 2';
+        }
+        if (toggleBtn) {
+            toggleBtn.title = isGenre ? 'Switch column to Block 2' : 'Switch column to Genre';
+            toggleBtn.setAttribute('aria-label', isGenre ? 'Switch column to Block 2' : 'Switch column to Genre');
+            toggleBtn.classList.toggle('genre-active', isGenre);
+        }
+        if (headerEl) {
+            headerEl.classList.toggle('genre-mode', isGenre);
+        }
+    }
+
+    formatSongGenre(song) {
+        if (!song || !song.genre) return '';
+        const genres = Array.isArray(song.genre)
+            ? song.genre.map(g => String(g || '').trim()).filter(Boolean)
+            : [String(song.genre).trim()].filter(Boolean);
+        return genres.join(', ');
     }
 
     render(songs) {
+        this.lastRenderedSongs = Array.isArray(songs) ? songs : [];
+        this.setupBlock2ColumnToggle();
         // Save current editing state
         const wasEditing = this.editingRowId;
 
@@ -248,9 +314,22 @@ class TableRenderer {
         verseCell.className += ' verse-cell chord-cell';
         row.appendChild(verseCell);
 
-        // Chorus
-        const chorusCell = this.createEditableCell(displayChorus, 'chorus', song.id);
-        chorusCell.className += ' chorus-cell chord-cell';
+        // Chorus (Block 2) or Genre depending on selected column mode
+        let chorusCell;
+        if (this.block2ColumnMode === 'genre') {
+            chorusCell = document.createElement('td');
+            chorusCell.className = 'chorus-cell chord-cell genre-mode-cell';
+            const genreText = this.formatSongGenre(song);
+            chorusCell.textContent = genreText;
+            if (genreText) {
+                chorusCell.title = genreText;
+            }
+            chorusCell.dataset.field = 'genre';
+            chorusCell.dataset.songId = song.id;
+        } else {
+            chorusCell = this.createEditableCell(displayChorus, 'chorus', song.id);
+            chorusCell.className += ' chorus-cell chord-cell';
+        }
         row.appendChild(chorusCell);
 
         // Pre-Chorus
@@ -398,6 +477,9 @@ class TableRenderer {
 
             // Skip Date Added cell
             if (cell.classList.contains('date-added-cell')) return;
+
+            // Skip Genre-mode cell
+            if (cell.classList.contains('genre-mode-cell')) return;
 
             const field = fieldOrder[index];
             if (!field) return;
