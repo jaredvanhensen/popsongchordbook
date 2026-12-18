@@ -4847,8 +4847,14 @@ class SongDetailModal {
             }
         }
 
+        const isReadOnly = !!(this.songManager.firebaseManager && this.songManager.firebaseManager.isReadOnlyAccount());
+
+        if (this.addToSetlistBtn) {
+            this.addToSetlistBtn.style.display = isReadOnly ? 'none' : '';
+        }
+
         if (this.deleteBtn) {
-            if (song.isPublic && !canEdit) {
+            if (isReadOnly || (song.isPublic && !canEdit)) {
                 this.deleteBtn.style.display = 'none';
             } else {
                 this.deleteBtn.style.display = '';

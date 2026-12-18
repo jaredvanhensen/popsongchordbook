@@ -2571,6 +2571,10 @@ class App {
     }
 
     openAddToSetlistSingleModal(songId) {
+        if (this.isReadOnlyAccount()) {
+            this.showHUD('Read-only account: create your own account to modify setlists.', 'error');
+            return;
+        }
         const modal = document.getElementById('addToSetlistSingleModal');
         const select = document.getElementById('addToSetlistSelect');
 
@@ -2762,6 +2766,10 @@ class App {
     }
 
     openAddSongsToSetlistModal() {
+        if (this.isReadOnlyAccount()) {
+            this.showHUD('Read-only account: create your own account to modify setlists.', 'error');
+            return;
+        }
         const modal = document.getElementById('addSongsToSetlistModal');
         const modalTitle = document.getElementById('addSongsModalTitle');
         const searchInput = document.getElementById('addSongsSearchInput');

@@ -309,6 +309,22 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.447</span>
+                    <span class="version-date">December 18, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Read-Only Account Setlist Guard &amp; Cache-Busting Fix:</strong>
+                            <ul>
+                                <li>Hid "Add to Setlist" in <code>SongDetailModal</code> and guarded setlist-add modals in <code>app.js</code> for the read-only Bunkhouse account.</li>
+                                <li>Updated script cache-busting query strings in <code>songlist.html</code> to <code>v=3.447</code> so browsers load the updated read-only restrictions immediately.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.446</span>
                     <span class="version-date">December 18, 2026</span>
                 </div>
