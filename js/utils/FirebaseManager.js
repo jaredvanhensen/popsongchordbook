@@ -1708,9 +1708,23 @@ class FirebaseManager {
                 clientType: platform,
                 isAndroidApp: platform.includes('Android App')
             };
-            if (this.currentUser && this.currentUser.displayName) {
-                updates.displayName = this.currentUser.displayName;
-                updates.name = this.currentUser.displayName;
+            if (this.currentUser && this.currentUser.uid === userId) {
+                if (this.currentUser.email) {
+                    updates.email = this.currentUser.email.toLowerCase();
+                }
+                if (this.currentUser.displayName) {
+                    updates.displayName = this.currentUser.displayName;
+                    updates.name = this.currentUser.displayName;
+                }
+                if (this.currentUser.metadata && this.currentUser.metadata.creationTime) {
+                    const createdSnap = await this.database.ref(`users/${userId}/createdAt`).once('value');
+                    if (!createdSnap.exists()) {
+                        const authCreationTime = new Date(this.currentUser.metadata.creationTime).getTime();
+                        if (!isNaN(authCreationTime)) {
+                            updates.createdAt = authCreationTime;
+                        }
+                    }
+                }
             }
             await this.database.ref(`users/${userId}`).update(updates);
         } catch (error) {
