@@ -1,4 +1,4 @@
-﻿// Main Application (v3.327)
+// Main Application (v3.327)
 class App {
     constructor() {
         // Initialize Firebase Manager first
@@ -193,13 +193,22 @@ class App {
             } else {
                 document.body.classList.remove('is-admin');
         document.body.classList.remove('is-readonly-account');
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = 'images/guitar_keyboard_blue.jpg';
+        }
                 if (newMembersBtn) newMembersBtn.style.setProperty('display', 'none', 'important');
             }
         });
 
         // Initial visibility check for lessons button
         this.updateLessonsBtnVisibility();
-        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        const isReadOnly = this.isReadOnlyAccount();
+        document.body.classList.toggle('is-readonly-account', isReadOnly);
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = isReadOnly ? 'images/bunkhouse-logo.png' : 'images/guitar_keyboard_blue.jpg';
+        }
         this.updateButtonsForSetlistMode();
         // Initialize practice streak widget & listeners
         this.initStreakWidget();
@@ -591,12 +600,21 @@ class App {
         } else {
             document.body.classList.remove('is-admin');
         document.body.classList.remove('is-readonly-account');
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = 'images/guitar_keyboard_blue.jpg';
+        }
             if (newMembersBtn) newMembersBtn.style.setProperty('display', 'none', 'important');
         }
 
         // Update lessons button visibility
         this.updateLessonsBtnVisibility();
-        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        const isReadOnly = this.isReadOnlyAccount();
+        document.body.classList.toggle('is-readonly-account', isReadOnly);
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = isReadOnly ? 'images/bunkhouse-logo.png' : 'images/guitar_keyboard_blue.jpg';
+        }
         this.updateButtonsForSetlistMode();
     }
 
@@ -623,7 +641,12 @@ class App {
 
         // Update lessons button visibility (keeps it visible for guests if instrumentMode is piano)
         this.updateLessonsBtnVisibility();
-        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        const isReadOnly = this.isReadOnlyAccount();
+        document.body.classList.toggle('is-readonly-account', isReadOnly);
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = isReadOnly ? 'images/bunkhouse-logo.png' : 'images/guitar_keyboard_blue.jpg';
+        }
         this.updateButtonsForSetlistMode();
 
         // Hide initial loading overlay so it does not block the login modal
@@ -1070,7 +1093,12 @@ class App {
                 }
             }
             this.updateLessonsBtnVisibility();
-        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        const isReadOnly = this.isReadOnlyAccount();
+        document.body.classList.toggle('is-readonly-account', isReadOnly);
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = isReadOnly ? 'images/bunkhouse-logo.png' : 'images/guitar_keyboard_blue.jpg';
+        }
         this.updateButtonsForSetlistMode();
         } catch (error) {
             console.error('App: Error syncing preferences:', error);
@@ -1178,7 +1206,12 @@ class App {
 
             // Update lessons button visibility
             this.updateLessonsBtnVisibility();
-        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        const isReadOnly = this.isReadOnlyAccount();
+        document.body.classList.toggle('is-readonly-account', isReadOnly);
+        const brandLogo = document.querySelector('.app-sidebar .brand-logo');
+        if (brandLogo) {
+            brandLogo.src = isReadOnly ? 'images/bunkhouse-logo.png' : 'images/guitar_keyboard_blue.jpg';
+        }
         this.updateButtonsForSetlistMode();
 
             // Reload and render table with new instrument transpose settings
