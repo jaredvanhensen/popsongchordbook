@@ -456,6 +456,9 @@ class FirebaseManager {
         }
 
         try {
+            if (email && email.trim().toLowerCase() === 'bunkhouse@vanhensen.nl') {
+                return { success: false, error: 'Password reset is disabled for the shared Bunkhouse account.' };
+            }
             await this.auth.sendPasswordResetEmail(email);
             return { success: true };
         } catch (error) {
@@ -477,6 +480,9 @@ class FirebaseManager {
         }
 
         try {
+            if (this.isReadOnlyAccount()) {
+                return { success: false, error: 'Password changes are disabled for the shared Bunkhouse account.' };
+            }
             await this.currentUser.updatePassword(newPassword);
             return { success: true };
         } catch (error) {
@@ -753,6 +759,11 @@ class FirebaseManager {
         } catch (error) {
             console.error('Ensure public setlist error:', error);
         }
+    }
+
+    isReadOnlyAccount(user = null) {
+        const targetUser = user || this.currentUser || (this.auth ? this.auth.currentUser : null);
+        return !!(targetUser && targetUser.email && targetUser.email.toLowerCase() === 'bunkhouse@vanhensen.nl');
     }
 
     isAdmin(uid) {

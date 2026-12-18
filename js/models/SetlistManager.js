@@ -335,6 +335,10 @@ class SetlistManager {
     }
 
     async createSetlist(name) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SetlistManager: createSetlist blocked for read-only account');
+            return null;
+        }
         const setlist = {
             id: Date.now().toString(),
             name: name,
@@ -347,6 +351,10 @@ class SetlistManager {
     }
 
     async deleteSetlist(id) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SetlistManager: deleteSetlist blocked for read-only account');
+            return false;
+        }
         if (id === 'beginner_setlist_id' || id === 'beginner_keyboard_setlist_id') {
             const user = this.firebaseManager ? this.firebaseManager.getCurrentUser() : null;
             const isAdmin = this.firebaseManager && user && this.firebaseManager.isAdmin(user.uid);
@@ -442,6 +450,10 @@ class SetlistManager {
     }
 
     async addSongsToSetlist(setlistId, songIds) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SetlistManager: addSongsToSetlist blocked for read-only account');
+            return false;
+        }
         if (setlistId === 'beginner_setlist_id' || setlistId === 'beginner_keyboard_setlist_id') {
             const user = this.firebaseManager ? this.firebaseManager.getCurrentUser() : null;
             const isAdmin = this.firebaseManager && user && this.firebaseManager.isAdmin(user.uid);
@@ -503,6 +515,10 @@ class SetlistManager {
     }
 
     async removeSongFromSetlist(setlistId, songId) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SetlistManager: removeSongFromSetlist blocked for read-only account');
+            return false;
+        }
         if (setlistId === 'beginner_setlist_id' || setlistId === 'beginner_keyboard_setlist_id') {
             const user = this.firebaseManager ? this.firebaseManager.getCurrentUser() : null;
             const isAdmin = this.firebaseManager && user && this.firebaseManager.isAdmin(user.uid);

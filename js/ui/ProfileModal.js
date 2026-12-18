@@ -878,6 +878,17 @@ class ProfileModal {
         const uid = user ? user.uid : 'guest';
         
         if (user) {
+            const isReadOnly = this.firebaseManager.isReadOnlyAccount(user);
+            const passwordSection = this.modal.querySelector('.profile-password-section');
+            const sharingSection = this.modal.querySelector('.profile-sharing-section');
+            const pendingSection = this.modal.querySelector('.profile-pending-section');
+            if (passwordSection) passwordSection.style.display = isReadOnly ? 'none' : '';
+            if (sharingSection) sharingSection.style.display = isReadOnly ? 'none' : '';
+            if (pendingSection) pendingSection.style.display = isReadOnly ? 'none' : '';
+            if (this.updateUsernameBtn) this.updateUsernameBtn.style.display = isReadOnly ? 'none' : '';
+            if (this.changeAvatarBtn) this.changeAvatarBtn.style.display = isReadOnly ? 'none' : '';
+            if (this.usernameInput) this.usernameInput.readOnly = isReadOnly;
+
             if (this.emailDisplay) this.emailDisplay.textContent = user.email || 'No email address';
             if (this.usernameInput) this.usernameInput.value = user.displayName || '';
             
@@ -1984,6 +1995,10 @@ class ProfileModal {
     }
 
     async handleChangePassword() {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            this.showError('Password changes are disabled for the shared Bunkhouse account.');
+            return;
+        }
         const currentPassword = this.currentPasswordInput?.value;
         const newPassword = this.newPasswordInput?.value;
         const confirmPassword = this.confirmPasswordInput?.value;

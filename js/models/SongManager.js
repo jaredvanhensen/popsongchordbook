@@ -434,6 +434,10 @@ class SongManager {
     }
 
     async addSong(song) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SongManager: addSong blocked for read-only account');
+            return null;
+        }
         const newSong = {
             // Default values
             artist: '',
@@ -789,6 +793,10 @@ class SongManager {
     }
 
     async updateSong(id, updates) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SongManager: updateSong blocked for read-only account');
+            return false;
+        }
         console.log('SongManager: Updating song', id, 'with updates:', updates);
         const song = this.songs.find(s => String(s.id) === String(id));
         if (song) {
@@ -844,6 +852,10 @@ class SongManager {
     }
 
     async deleteSong(id) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) {
+            console.warn('SongManager: deleteSong blocked for read-only account');
+            return false;
+        }
         const index = this.songs.findIndex(s => String(s.id) === String(id));
         if (index !== -1) {
             const song = this.songs[index];
@@ -877,6 +889,7 @@ class SongManager {
     }
 
     canEditPublicSong(song) {
+        if (this.firebaseManager && this.firebaseManager.isReadOnlyAccount()) return false;
         if (!song || !song.isPublic) return true;
         if (!this.firebaseManager || !this.firebaseManager.isAuthenticated()) return false;
 

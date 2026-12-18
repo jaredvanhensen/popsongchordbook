@@ -192,12 +192,15 @@ class App {
                 if (newMembersBtn) newMembersBtn.style.setProperty('display', 'flex', 'important');
             } else {
                 document.body.classList.remove('is-admin');
+        document.body.classList.remove('is-readonly-account');
                 if (newMembersBtn) newMembersBtn.style.setProperty('display', 'none', 'important');
             }
         });
 
         // Initial visibility check for lessons button
         this.updateLessonsBtnVisibility();
+        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        this.updateButtonsForSetlistMode();
         // Initialize practice streak widget & listeners
         this.initStreakWidget();
     }
@@ -523,6 +526,10 @@ class App {
         }
     }
 
+    isReadOnlyAccount(user = null) {
+        return !!(this.firebaseManager && this.firebaseManager.isReadOnlyAccount(user));
+    }
+
     async handleAuthSuccess(user) {
         // Enforce email verification
         if (user && !user.emailVerified) {
@@ -583,11 +590,14 @@ class App {
             if (newMembersBtn) newMembersBtn.style.setProperty('display', 'flex', 'important');
         } else {
             document.body.classList.remove('is-admin');
+        document.body.classList.remove('is-readonly-account');
             if (newMembersBtn) newMembersBtn.style.setProperty('display', 'none', 'important');
         }
 
         // Update lessons button visibility
         this.updateLessonsBtnVisibility();
+        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        this.updateButtonsForSetlistMode();
     }
 
     handleAuthFailure() {
@@ -607,11 +617,14 @@ class App {
 
         // Remove admin styling
         document.body.classList.remove('is-admin');
+        document.body.classList.remove('is-readonly-account');
         const newMembersBtn = document.getElementById('btnNewMembers');
         if (newMembersBtn) newMembersBtn.style.setProperty('display', 'none', 'important');
 
         // Update lessons button visibility (keeps it visible for guests if instrumentMode is piano)
         this.updateLessonsBtnVisibility();
+        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        this.updateButtonsForSetlistMode();
 
         // Hide initial loading overlay so it does not block the login modal
         this.hideInitialLoadingOverlay();
@@ -1057,6 +1070,8 @@ class App {
                 }
             }
             this.updateLessonsBtnVisibility();
+        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        this.updateButtonsForSetlistMode();
         } catch (error) {
             console.error('App: Error syncing preferences:', error);
         }
@@ -1163,6 +1178,8 @@ class App {
 
             // Update lessons button visibility
             this.updateLessonsBtnVisibility();
+        document.body.classList.toggle('is-readonly-account', this.isReadOnlyAccount());
+        this.updateButtonsForSetlistMode();
 
             // Reload and render table with new instrument transpose settings
             this.loadAndRender();
@@ -2204,7 +2221,9 @@ class App {
         const isBeginnerSetlist = this.currentSetlistId === 'beginner_setlist_id' || this.currentSetlistId === 'beginner_keyboard_setlist_id';
         const user = this.firebaseManager ? this.firebaseManager.getCurrentUser() : null;
         const isAdmin = this.firebaseManager && user && this.firebaseManager.isAdmin(user.uid);
-        const showEditDelete = this.currentSetlistId && this.currentSetlistId !== '__public__' && (!isBeginnerSetlist || isAdmin);
+        const showEditDelete = !this.isReadOnlyAccount() && this.currentSetlistId && this.currentSetlistId !== '__public__' && (!isBeginnerSetlist || isAdmin);
+        const createSetlistBtn = document.getElementById('createSetlistBtn');
+        if (createSetlistBtn) createSetlistBtn.classList.toggle('hidden', this.isReadOnlyAccount());
 
         if (this.currentSetlistId && this.currentSetlistId !== '__public__') {
             // Show setlist edit and delete buttons for real setlists only if authorized
@@ -2217,7 +2236,7 @@ class App {
             }
             
             // Hide addSongBtn if viewing read-only beginner setlist and user is not admin
-            if (isBeginnerSetlist && !isAdmin) {
+            if (this.isReadOnlyAccount() || (isBeginnerSetlist && !isAdmin)) {
                 if (addSongBtn) addSongBtn.classList.add('hidden');
             } else {
                 if (addSongBtn) {
@@ -2245,10 +2264,11 @@ class App {
                 addSongBtn.classList.remove('hidden');
                 addSongBtn.innerHTML = '<span class="icon">+</span><span class="label">Add</span>';
                 addSongBtn.title = 'Add New Song';
+            if (this.isReadOnlyAccount()) addSongBtn.classList.add('hidden');
             }
             // Show export, import, and delete all buttons
             if (importControls) {
-                importControls.classList.remove('hidden');
+                importControls.classList.toggle('hidden', this.isReadOnlyAccount());
             }
 
         }
@@ -2602,6 +2622,7 @@ class App {
     }
 
     canEditSetlist(setlistId) {
+        if (this.isReadOnlyAccount()) return false;
         if (setlistId === 'beginner_setlist_id' || setlistId === 'beginner_keyboard_setlist_id') {
             const user = this.firebaseManager ? this.firebaseManager.getCurrentUser() : null;
             const isAdmin = this.firebaseManager && user && this.firebaseManager.isAdmin(user.uid);
@@ -3565,6 +3586,10 @@ class App {
     }
 
     openCreateSongModal() {
+        if (this.isReadOnlyAccount()) {
+            this.showHUD('Read-only account: create your own account to add songs.', 'error');
+            return;
+        }
         const modal = document.getElementById('createSongModal');
         const artistInput = document.getElementById('newSongArtistInput');
         if (modal) {

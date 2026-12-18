@@ -4,29 +4,29 @@
       ".read": "auth != null && (auth.token.email === 'jared@vanhensen.nl' || root.child('settings').child('admins').child(auth.uid).exists())",
       "$userId": {
         ".read": "$userId === auth.uid || root.child('teacherStudents').child(auth.uid).child($userId).val() === true || root.child('teacherStudents').child($userId).child(auth.uid).val() === true",
-        ".write": "$userId === auth.uid || auth.token.email === 'jared@vanhensen.nl' || root.child('settings').child('admins').child(auth.uid).exists()",
+        ".write": "($userId === auth.uid && auth.token.email !== 'bunkhouse@vanhensen.nl') || auth.token.email === 'jared@vanhensen.nl' || root.child('settings').child('admins').child(auth.uid).exists()",
         "songs": {
           ".read": "$userId === auth.uid || root.child('teacherStudents').child(auth.uid).child($userId).val() === true",
-          ".write": "$userId === auth.uid"
+          ".write": "$userId === auth.uid && auth.token.email !== 'bunkhouse@vanhensen.nl'"
         },
         "setlists": {
           ".read": "$userId === auth.uid || root.child('teacherStudents').child(auth.uid).child($userId).val() === true",
-          ".write": "$userId === auth.uid"
+          ".write": "$userId === auth.uid && auth.token.email !== 'bunkhouse@vanhensen.nl'"
         },
         "pendingSongs": {
           ".read": "$userId === auth.uid || root.child('teacherStudents').child(auth.uid).child($userId).val() === true",
-          ".write": "auth != null"
+          ".write": "auth != null && auth.token.email !== 'bunkhouse@vanhensen.nl'"
         },
         "email": {
           ".read": "$userId === auth.uid || root.child('teacherStudents').child(auth.uid).child($userId).val() === true || root.child('teacherStudents').child($userId).child(auth.uid).val() === true",
-          ".write": "$userId === auth.uid"
+          ".write": "$userId === auth.uid && auth.token.email !== 'bunkhouse@vanhensen.nl'"
         }
       }
     },
     "publicSongs": {
       ".read": "auth != null",
       "$songId": {
-        ".write": "auth != null && (data.val() == null || data.child('submittedBy').val() === auth.uid || auth.token.email === 'jared@vanhensen.nl' || root.child('settings').child('admins').child(auth.uid).exists())"
+        ".write": "auth != null && auth.token.email !== 'bunkhouse@vanhensen.nl' && (data.val() == null || data.child('submittedBy').val() === auth.uid || auth.token.email === 'jared@vanhensen.nl' || root.child('settings').child('admins').child(auth.uid).exists())"
       }
     },
     "publicSetlist": {

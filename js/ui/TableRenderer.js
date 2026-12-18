@@ -361,7 +361,8 @@ class TableRenderer {
         }
 
         // Delete button - only show if user has permission
-        const canDelete = !song.isPublic || this.songManager.canEditPublicSong(song);
+        const isReadOnly = this.songManager.firebaseManager && this.songManager.firebaseManager.isReadOnlyAccount();
+        const canDelete = !isReadOnly && (!song.isPublic || this.songManager.canEditPublicSong(song));
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'delete-btn';
         deleteBtn.textContent = '🗑️';

@@ -244,11 +244,25 @@ class AuthModal {
         this.clearErrors();
     }
 
-    async handleForgotPassword() {
-        const email = this.loginEmailInput?.value.trim();
+    resolveLoginIdentifier(rawInput) {
+        const trimmed = (rawInput || '').trim();
+        if (trimmed.toLowerCase() === 'bunkhouse') {
+            return 'bunkhouse@vanhensen.nl';
+        }
+        return trimmed;
+    }
 
-        if (!email) {
+    async handleForgotPassword() {
+        const rawInput = this.loginEmailInput?.value.trim();
+        const email = this.resolveLoginIdentifier(rawInput);
+
+        if (!rawInput) {
             this.showLoginError('Please enter your email address first.');
+            return;
+        }
+
+        if (email.toLowerCase() === 'bunkhouse@vanhensen.nl') {
+            this.showLoginError('Password reset is disabled for the shared Bunkhouse account.');
             return;
         }
 
@@ -280,11 +294,12 @@ class AuthModal {
     async handleLogin() {
         if (this.isLoading) return;
 
-        const email = this.loginEmailInput?.value.trim();
+        const rawInput = this.loginEmailInput?.value.trim();
+        const email = this.resolveLoginIdentifier(rawInput);
         const password = this.loginPasswordInput?.value;
 
         // Validation
-        if (!email) {
+        if (!rawInput) {
             this.showLoginError('Please enter an email address.');
             return;
         }
