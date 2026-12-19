@@ -309,6 +309,22 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.452</span>
+                    <span class="version-date">December 19, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Bunkhouse Per-Session Login Counting:</strong>
+                            <ul>
+                                <li>Updated <code>updateLastLogin()</code> in <code>FirebaseManager.js</code> so the shared Bunkhouse account counts each device/browser session even on the same day, while other accounts remain limited to 1 count per calendar day.</li>
+                                <li>Updated <code>database.rules.json</code> to allow Bunkhouse to write <code>lastLogin</code>, <code>loginCount</code>, <code>clientType</code>, and <code>isAndroidApp</code> on its own user node while keeping all other data read-only.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.451</span>
                     <span class="version-date">December 19, 2026</span>
                 </div>

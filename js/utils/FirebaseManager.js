@@ -83,6 +83,10 @@ class FirebaseManager {
                     if (typeof window.checkPscbRateButtonVisibility === 'function') {
                         try { window.checkPscbRateButtonVisibility(); } catch (e) {}
                     }
+                } else {
+                    try {
+                        sessionStorage.removeItem('pscb_bunkhouse_session_counted');
+                    } catch (e) {}
                 }
             });
 
@@ -1703,16 +1707,26 @@ class FirebaseManager {
         if (!this.initialized || !userId) return;
         try {
             const platform = this.detectClientPlatform();
-            const lastLoginSnap = await this.database.ref(`users/${userId}/lastLogin`).once('value');
-            const prevLastLogin = lastLoginSnap.val();
+            const isBunkhouse = this.isReadOnlyUser();
             let shouldIncrementLoginCount = true;
-            if (prevLastLogin) {
-                const prevDate = new Date(prevLastLogin);
-                const today = new Date();
-                const prevDayStart = new Date(prevDate.getFullYear(), prevDate.getMonth(), prevDate.getDate()).getTime();
-                const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-                if (!isNaN(prevDayStart) && prevDayStart >= todayStart) {
-                    shouldIncrementLoginCount = false;
+
+            if (isBunkhouse) {
+                try {
+                    if (sessionStorage.getItem('pscb_bunkhouse_session_counted') === '1') {
+                        shouldIncrementLoginCount = false;
+                    }
+                } catch (e) {}
+            } else {
+                const lastLoginSnap = await this.database.ref(`users/${userId}/lastLogin`).once('value');
+                const prevLastLogin = lastLoginSnap.val();
+                if (prevLastLogin) {
+                    const prevDate = new Date(prevLastLogin);
+                    const today = new Date();
+                    const prevDayStart = new Date(prevDate.getFullYear(), prevDate.getMonth(), prevDate.getDate()).getTime();
+                    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+                    if (!isNaN(prevDayStart) && prevDayStart >= todayStart) {
+                        shouldIncrementLoginCount = false;
+                    }
                 }
             }
 
@@ -1724,7 +1738,7 @@ class FirebaseManager {
             if (shouldIncrementLoginCount) {
                 updates.loginCount = firebase.database.ServerValue.increment(1);
             }
-            if (this.currentUser && this.currentUser.uid === userId) {
+            if (!isBunkhouse && this.currentUser && this.currentUser.uid === userId) {
                 if (this.currentUser.email) {
                     updates.email = this.currentUser.email.toLowerCase();
                 }
@@ -1743,6 +1757,11 @@ class FirebaseManager {
                 }
             }
             await this.database.ref(`users/${userId}`).update(updates);
+            if (isBunkhouse && shouldIncrementLoginCount) {
+                try {
+                    sessionStorage.setItem('pscb_bunkhouse_session_counted', '1');
+                } catch (e) {}
+            }
         } catch (error) {
             console.error('Error updating lastLogin:', error);
         }
