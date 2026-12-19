@@ -309,6 +309,22 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.451</span>
+                    <span class="version-date">December 19, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>New Members Daily Login Count:</strong>
+                            <ul>
+                                <li>Added a sortable <strong>Login Count</strong> column to the New Members admin modal on <code>songlist.html</code>.</li>
+                                <li>Updated <code>updateLastLogin()</code> in <code>FirebaseManager.js</code> to increment <code>loginCount</code> once per calendar day (when the user's previous <code>lastLogin</code> date is in the past).</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.450</span>
                     <span class="version-date">December 18, 2026</span>
                 </div>

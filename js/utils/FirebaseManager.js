@@ -1703,11 +1703,27 @@ class FirebaseManager {
         if (!this.initialized || !userId) return;
         try {
             const platform = this.detectClientPlatform();
+            const lastLoginSnap = await this.database.ref(`users/${userId}/lastLogin`).once('value');
+            const prevLastLogin = lastLoginSnap.val();
+            let shouldIncrementLoginCount = true;
+            if (prevLastLogin) {
+                const prevDate = new Date(prevLastLogin);
+                const today = new Date();
+                const prevDayStart = new Date(prevDate.getFullYear(), prevDate.getMonth(), prevDate.getDate()).getTime();
+                const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+                if (!isNaN(prevDayStart) && prevDayStart >= todayStart) {
+                    shouldIncrementLoginCount = false;
+                }
+            }
+
             const updates = {
                 lastLogin: firebase.database.ServerValue.TIMESTAMP,
                 clientType: platform,
                 isAndroidApp: platform.includes('Android App')
             };
+            if (shouldIncrementLoginCount) {
+                updates.loginCount = firebase.database.ServerValue.increment(1);
+            }
             if (this.currentUser && this.currentUser.uid === userId) {
                 if (this.currentUser.email) {
                     updates.email = this.currentUser.email.toLowerCase();
@@ -1746,6 +1762,7 @@ class FirebaseManager {
                 email: val.email || 'No email',
                 createdAt: val.createdAt || 0,
                 lastLogin: val.lastLogin || null,
+                loginCount: val.loginCount || 0,
                 username: val.username || 'Anon',
                 referral: val.referral || '',
                 clientType: val.clientType || 'Browser',
@@ -1767,6 +1784,7 @@ class FirebaseManager {
                     email: email.replace(/_/g, '.'),
                     createdAt: 0,
                     lastLogin: null,
+                    loginCount: 0,
                     username: 'Anon',
                     referral: ''
                 }));

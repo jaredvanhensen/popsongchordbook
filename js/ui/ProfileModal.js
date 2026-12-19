@@ -1048,7 +1048,8 @@ class ProfileModal {
             'adminSortEmail': 'email',
             'adminSortSource': 'referral',
             'adminSortJoined': 'createdAt',
-            'adminSortLastLogin': 'lastLogin'
+            'adminSortLastLogin': 'lastLogin',
+            'adminSortLoginCount': 'loginCount'
         };
 
         for (const [id, field] of Object.entries(fields)) {
@@ -1073,7 +1074,8 @@ class ProfileModal {
             'email': document.getElementById('adminSortEmail'),
             'referral': document.getElementById('adminSortSource'),
             'createdAt': document.getElementById('adminSortJoined'),
-            'lastLogin': document.getElementById('adminSortLastLogin')
+            'lastLogin': document.getElementById('adminSortLastLogin'),
+            'loginCount': document.getElementById('adminSortLoginCount')
         };
 
         for (const [field, el] of Object.entries(fields)) {
@@ -1159,7 +1161,7 @@ class ProfileModal {
     async renderMembers() {
         if (!this.membersTableBody) return;
 
-        this.membersTableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">Loading...</td></tr>';
+        this.membersTableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">Loading...</td></tr>';
 
         try {
             const users = await this.firebaseManager.getAllUsers();
@@ -1172,7 +1174,7 @@ class ProfileModal {
             }
         } catch (error) {
             console.error('Error rendering members:', error);
-            this.membersTableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #ef4444; padding: 20px;">Error loading members.</td></tr>';
+            this.membersTableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Error loading members.</td></tr>';
         }
     }
 
@@ -1403,6 +1405,7 @@ class ProfileModal {
                 <td style="white-space: nowrap; font-size: 0.9em; max-width: 120px; overflow: hidden; text-overflow: ellipsis;" title="${user.referral || ''}">${user.referral || '-'}</td>
                 <td style="white-space: nowrap; font-size: 0.85em; width: 80px;">${dateStr}</td>
                 <td style="white-space: nowrap; font-size: 0.85em; width: 120px;" title="${user.clientType || ''} (${user.lastLogin ? new Date(user.lastLogin).toLocaleString() : '-'})">${lastLoginStr}${clientBadge}</td>
+                <td style="text-align: center; font-weight: 600; font-size: 0.9em; width: 100px;">${user.loginCount || 0}</td>
                 <td class="request-actions" style="text-align: center;">
                     <button class="action-btn delete-member-btn" 
                             title="Delete Member" 
