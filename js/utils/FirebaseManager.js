@@ -225,13 +225,23 @@ class FirebaseManager {
 
                     // Only update if email is not already stored
                     if (isNewDbUser) {
-                        await userRef.update({
+                        const platform = this.detectClientPlatform();
+                        const newUserUpdates = {
                             email: normalizedEmail,
                             createdAt: userData?.createdAt || authCreationTime || firebase.database.ServerValue.TIMESTAMP,
                             preferences: {
                                 isPremium: false
-                            }
-                        });
+                            },
+                            lastLogin: userData?.lastLogin || firebase.database.ServerValue.TIMESTAMP,
+                            clientType: platform,
+                            isAndroidApp: platform.includes('Android App')
+                        };
+                        if (!userData || !userData.loginCount) {
+                            newUserUpdates.loginCount = 1;
+                            // Prevent racing onAuthStateChanged -> updateLastLogin() from double-counting to 2
+                            this._initialSignInCountedUid = this.currentUser.uid;
+                        }
+                        await userRef.update(newUserUpdates);
                         
                         // Notify Admin of new registration via Webhook (ONLY ON FIRST VERIFIED LOGIN)
                         const referral = userData?.referral || '';
@@ -1708,6 +1718,13 @@ class FirebaseManager {
         try {
             const platform = this.detectClientPlatform();
             const isBunkhouse = this.isReadOnlyUser();
+
+            // Do not create/backfill database rows or count logins for unverified accounts
+            // (mirrors signIn() and AuthModal.js, which sign unverified users out).
+            if (!isBunkhouse && this.currentUser && this.currentUser.uid === userId && !this.currentUser.emailVerified) {
+                return;
+            }
+
             let shouldIncrementLoginCount = true;
 
             if (isBunkhouse) {
@@ -1716,6 +1733,10 @@ class FirebaseManager {
                         shouldIncrementLoginCount = false;
                     }
                 } catch (e) {}
+            } else if (this._initialSignInCountedUid === userId) {
+                // Initial verified signIn() already wrote loginCount: 1 for this login
+                shouldIncrementLoginCount = false;
+                this._initialSignInCountedUid = null;
             } else {
                 const lastLoginSnap = await this.database.ref(`users/${userId}/lastLogin`).once('value');
                 const prevLastLogin = lastLoginSnap.val();
@@ -1735,6 +1756,10 @@ class FirebaseManager {
                 clientType: platform,
                 isAndroidApp: platform.includes('Android App')
             };
+            if (this._initialSignInCountedUid === userId) {
+                shouldIncrementLoginCount = false;
+                this._initialSignInCountedUid = null;
+            }
             if (shouldIncrementLoginCount) {
                 updates.loginCount = firebase.database.ServerValue.increment(1);
             }

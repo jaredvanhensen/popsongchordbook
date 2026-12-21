@@ -834,14 +834,12 @@ body.edit-mode-active .adjust-controls-row.edit-only {
     width: 94vw;
     max-width: 900px;
     padding: 10px 20px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(10, 10, 10, 0.55) 100%);
-    backdrop-filter: blur(24px) contrast(105%);
-    -webkit-backdrop-filter: blur(24px) contrast(105%);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 12px;
-    box-shadow: 
-        inset 0 1px 1px rgba(255, 255, 255, 0.3), 
-        0 12px 40px rgba(0, 0, 0, 0.45);
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     z-index: 2001; /* Above timeline */
     pointer-events: none;
     gap: 4px;
@@ -1274,6 +1272,848 @@ body.is-mobile-landscape .audition-guitar-diagram {
 .audition-guitar-diagram.force-hidden,
 .audition-guitar-diagram.song-map-open {
     display: none !important;
+}
+
+/* Experimental Drum Beat Pads (Kick & Snare) */
+.drum-pad-container {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    z-index: 2100;
+    pointer-events: auto;
+    user-select: none;
+    touch-action: none;
+}
+
+.drum-pad-container.hidden,
+.drum-pad-container.song-map-open {
+    display: none !important;
+}
+
+body.dual-instrument-active .drum-pad-container:not(.is-custom-pos) {
+    bottom: 112px;
+}
+
+.drum-pad-container.is-custom-pos {
+    transform: none !important;
+    bottom: auto !important;
+    right: auto !important;
+}
+
+.drum-pad-container.is-dragging {
+    cursor: grabbing;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.drum-drag-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 52px;
+    margin-left: -4px;
+    margin-right: -2px;
+    color: rgba(248, 250, 252, 0.6);
+    cursor: grab;
+    border-radius: 6px;
+    touch-action: none;
+    transition: color 0.12s ease, background 0.12s ease;
+}
+
+.drum-drag-handle:hover {
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.drum-drag-handle:active {
+    cursor: grabbing;
+}
+
+.drum-pad-container.is-muted .drum-pad-btn {
+    opacity: 0.55;
+}
+
+.drum-pad-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+}
+
+.drum-mute-btn {
+    width: 30px;
+    height: 27px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: none;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.drum-pad-container .drum-mute-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.drum-pad-container .drum-mute-btn.muted:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.72);
+    border-color: rgba(254, 202, 202, 0.9);
+}
+
+.drum-mute-btn .drum-icon-muted {
+    display: none;
+}
+
+.drum-mute-btn.muted {
+    background: rgba(239, 68, 68, 0.55);
+    border-color: rgba(252, 165, 165, 0.7);
+    color: #ffffff;
+}
+
+.drum-mute-btn.muted .drum-icon-unmuted {
+    display: none;
+}
+
+.drum-mute-btn.muted .drum-icon-muted {
+    display: block;
+}
+
+.drum-pad-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 62px;
+    height: 58px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s ease, box-shadow 0.1s ease;
+}
+
+.drum-pad-container .drum-pad-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.drum-pad-btn:active {
+    transform: scale(0.93);
+}
+
+@keyframes drumPadPunchA {
+    0% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+}
+
+@keyframes drumPadPunchB {
+    0% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+}
+
+.drum-pad-btn.hit-a {
+    animation: drumPadPunchA 110ms ease-out;
+}
+
+.drum-pad-btn.hit-b {
+    animation: drumPadPunchB 110ms ease-out;
+}
+
+.drum-kick-btn.hit-a,
+.drum-kick-btn.hit-b {
+    background: rgba(220, 38, 38, 0.55);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.75);
+}
+
+.drum-snare-btn.hit-a,
+.drum-snare-btn.hit-b {
+    background: rgba(37, 99, 235, 0.55);
+    box-shadow: 0 0 16px rgba(59, 130, 246, 0.75);
+}
+
+.drum-loop-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 44px;
+    height: 58px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.24);
+    color: #ecfdf5;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease, transform 0.08s ease;
+}
+
+.drum-pad-container .drum-loop-btn:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.42);
+    border-color: rgba(110, 231, 183, 0.9);
+}
+
+.drum-loop-btn:active:not(:disabled) {
+    transform: scale(0.93);
+}
+
+.drum-loop-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.drum-sync-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 44px;
+    height: 58px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 158, 11, 0.6);
+    background: rgba(245, 158, 11, 0.24);
+    color: #fffbeb;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease, transform 0.08s ease;
+}
+
+.drum-pad-container .drum-sync-btn:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.44);
+    border-color: rgba(252, 211, 77, 0.95);
+}
+
+.drum-sync-btn:active:not(:disabled) {
+    transform: scale(0.93);
+}
+
+.drum-sync-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.drum-sync-btn.hit-a {
+    animation: drumPadPunchA 140ms ease-out;
+}
+
+.drum-sync-btn.hit-b {
+    animation: drumPadPunchB 140ms ease-out;
+}
+
+.drum-lock-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 44px;
+    height: 58px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(167, 139, 250, 0.6);
+    background: rgba(124, 58, 237, 0.28);
+    color: #f5f3ff;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease;
+}
+
+.drum-pad-container .drum-lock-btn:hover:not(:disabled) {
+    background: rgba(139, 92, 246, 0.52);
+    border-color: rgba(221, 214, 254, 0.95);
+}
+
+.drum-pad-container .drum-lock-btn.waiting:hover:not(:disabled) {
+    background: rgba(217, 119, 6, 0.72);
+    border-color: rgba(253, 230, 138, 0.95);
+}
+
+.drum-lock-btn:active {
+    transform: scale(0.93);
+}
+
+@keyframes drumLockPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+    50% { box-shadow: 0 0 14px 3px rgba(251, 191, 36, 0.85); }
+}
+
+.drum-lock-btn.waiting {
+    border-color: rgba(251, 191, 36, 0.95);
+    background: rgba(217, 119, 6, 0.55);
+    color: #fffbeb;
+    animation: drumLockPulse 1s ease-in-out infinite;
+}
+
+.drum-lock-btn.hit-a {
+    animation: drumPadPunchA 140ms ease-out;
+}
+
+.drum-lock-btn.hit-b {
+    animation: drumPadPunchB 140ms ease-out;
+}
+
+.drum-pad-mini-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+}
+
+.drum-bpm-value {
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    margin-left: 1px;
+    margin-right: 2px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.drum-metronome-btn {
+    width: 28px;
+    height: 27px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.drum-pad-container .drum-metronome-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.drum-pad-container .drum-metronome-btn.active:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.62);
+    border-color: rgba(167, 243, 208, 0.95);
+}
+
+.drum-metronome-btn.active {
+    background: rgba(16, 185, 129, 0.45);
+    border-color: rgba(110, 231, 183, 0.85);
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+}
+
+.drum-undo-btn {
+    width: 28px;
+    height: 27px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    background: rgba(148, 163, 184, 0.22);
+    color: #f8fafc;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: none;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.drum-pad-container .drum-undo-btn:hover:not(:disabled) {
+    background: rgba(148, 163, 184, 0.45);
+    border-color: rgba(226, 232, 240, 0.75);
+}
+
+.drum-undo-btn.hidden {
+    display: none !important;
+}
+
+.drum-help-btn,
+.drum-minimize-btn {
+    width: 28px;
+    height: 27px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: none;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.drum-pad-container .drum-help-btn:hover:not(:disabled),
+.drum-pad-container .drum-minimize-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.drum-mute-btn {
+    width: 28px;
+}
+
+.drum-restore-btn {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    z-index: 2100;
+    pointer-events: auto;
+    user-select: none;
+    touch-action: none;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.drum-restore-btn:hover:not(:disabled) {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(255, 255, 255, 0.55);
+    transform: translateX(-50%) scale(1.08);
+}
+
+.drum-restore-btn.is-custom-pos {
+    transform: none !important;
+    bottom: auto !important;
+    right: auto !important;
+}
+
+button.drum-restore-btn.is-custom-pos:hover:not(:disabled) {
+    transform: scale(1.08) !important;
+}
+
+.drum-restore-btn.hidden,
+.drum-restore-btn.song-map-open {
+    display: none !important;
+}
+
+body.dual-instrument-active .drum-restore-btn:not(.is-custom-pos) {
+    bottom: 112px;
+}
+
+.drum-help-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 2500;
+    pointer-events: auto;
+}
+
+.drum-help-overlay.hidden {
+    display: none !important;
+}
+
+.drum-help-modal {
+    width: 100%;
+    max-width: 420px;
+    max-height: 90%;
+    overflow-y: auto;
+    background: rgba(15, 23, 42, 0.96);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    font-family: 'Inter', sans-serif;
+}
+
+.drum-help-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.drum-help-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.drum-help-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.drum-help-modal .drum-help-close:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.drum-help-steps {
+    margin: 0 0 12px 0;
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e2e8f0;
+}
+
+.drum-help-steps li {
+    margin-bottom: 6px;
+}
+
+.drum-help-tips {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding-top: 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #cbd5e1;
+}
+
+.drum-help-tips p {
+    margin: 0 0 6px 0;
+}
+
+.drum-help-tips p:last-child {
+    margin-bottom: 0;
+}
+
+.drum-pad-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    line-height: 1;
+    color: #f8fafc;
+}
+
+.drum-clear-btn {
+    width: 30px;
+    height: 27px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(239, 68, 68, 0.22);
+    color: #ffffff;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: none;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.drum-pad-container .drum-clear-btn:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.5);
+    border-color: rgba(254, 202, 202, 0.85);
+}
+
+.drum-clear-btn.hidden {
+    display: none !important;
+}
+
+@media screen and (max-width: 600px) {
+    .drum-pad-container:not(.is-custom-pos) {
+        bottom: 14px;
+    }
+    .drum-pad-container {
+        padding: 5px 8px;
+        gap: 6px;
+    }
+    .drum-pad-btn {
+        width: 54px;
+        height: 50px;
+    }
+    .drum-loop-btn,
+    .drum-sync-btn,
+    .drum-lock-btn {
+        width: 40px;
+        height: 50px;
+    }
+    .drum-drag-handle {
+        height: 44px;
+    }
+}
+
+body.is-mobile-landscape .drum-pad-container:not(.is-custom-pos) {
+    bottom: 12px;
+}
+
+.drum-pad-container.is-recording,
+body.recording-active .drum-pad-container {
+    border-color: rgba(239, 68, 68, 0.85);
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35), 0 8px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* Drum Beat Timeline Markers */
+.drum-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.drum-beat-marker {
+    position: absolute;
+    bottom: 6px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 5px 0 5px;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.drum-beat-marker:hover .drum-beat-badge {
+    transform: scale(1.16);
+    opacity: 1;
+}
+
+.drum-beat-marker.selected .drum-beat-badge {
+    opacity: 1;
+    box-shadow: 0 0 0 2px #facc15, 0 0 12px rgba(250, 204, 21, 0.85);
+    transform: scale(1.18);
+}
+
+.drum-beat-marker.dragging {
+    cursor: grabbing;
+    z-index: 25;
+}
+
+.drum-beat-marker.dragging .drum-beat-badge {
+    opacity: 1;
+    transform: scale(1.24);
+    box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.drum-marker-popover {
+    position: absolute;
+    z-index: 2400;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 9px;
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: auto;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.drum-marker-popover.hidden {
+    display: none !important;
+}
+
+.drum-marker-popover-label {
+    color: #e2e8f0;
+    letter-spacing: 0.2px;
+}
+
+.drum-marker-delete-btn {
+    width: 26px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.28);
+    color: #ffffff;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.12s ease;
+}
+
+.drum-marker-popover .drum-marker-delete-btn:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.65);
+    border-color: rgba(254, 202, 202, 0.85);
+}
+
+.drum-marker-close-btn {
+    width: 22px;
+    height: 24px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: rgba(248, 250, 252, 0.7);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.drum-marker-popover .drum-marker-close-btn:hover:not(:disabled) {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.18);
+    border-color: transparent;
+}
+
+.drum-beat-marker::before {
+    content: '';
+    width: 2px;
+    height: 16px;
+    border-radius: 1px;
+    opacity: 0.65;
+    margin-bottom: 2px;
+}
+
+.drum-beat-badge {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    will-change: transform, opacity;
+    transition: opacity 0.15s ease;
+}
+
+.drum-beat-marker.kick::before {
+    background: #ef4444;
+    height: 22px;
+}
+
+.drum-beat-marker.kick .drum-beat-badge {
+    background: #dc2626;
+}
+
+.drum-beat-marker.snare::before {
+    background: #3b82f6;
+    height: 14px;
+}
+
+.drum-beat-marker.snare .drum-beat-badge {
+    background: #2563eb;
+    margin-bottom: 10px;
+}
+
+.drum-beat-marker.played .drum-beat-badge {
+    opacity: 0.5;
+}
+
+@keyframes drumMarkerPunchA {
+    0% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 12px rgba(255, 255, 255, 0.9); }
+    100% { transform: scale(1); }
+}
+
+@keyframes drumMarkerPunchB {
+    0% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 12px rgba(255, 255, 255, 0.9); }
+    100% { transform: scale(1); }
+}
+
+.drum-beat-marker.hit-a .drum-beat-badge {
+    animation: drumMarkerPunchA 160ms ease-out;
+}
+
+.drum-beat-marker.hit-b .drum-beat-badge {
+    animation: drumMarkerPunchB 160ms ease-out;
+}
+
+@media screen and (max-width: 600px) {
+    .drum-beat-badge {
+        width: 16px;
+        height: 16px;
+        font-size: 8px;
+    }
+    .drum-beat-marker.snare .drum-beat-badge {
+        margin-bottom: 8px;
+    }
 }
 
 /* Removed the pseudo-element to fix the "double" look */
@@ -3463,25 +4303,38 @@ body.ctrl-held .chord-item {
     body:not(.is-mobile-landscape) .lyrics-hud .floating-hud-btn {
         background: rgba(0, 0, 0, 0.06);
         border: 1px solid rgba(0, 0, 0, 0.14);
-        color: #334155;
-        width: 30px;
-        height: 30px;
+        color: #334155 !important;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+    }
+
+    body:not(.is-mobile-landscape) .lyrics-hud .floating-hud-btn:hover:not(:disabled) {
+        background: rgba(0, 0, 0, 0.14);
+        border-color: rgba(0, 0, 0, 0.28);
+        color: #0f172a !important;
     }
 
     body:not(.is-mobile-landscape) .lyrics-hud .floating-hud-btn.active {
         background: rgba(59, 130, 246, 0.18);
         border-color: rgba(59, 130, 246, 0.5);
-        color: #1d4ed8;
+        color: #1d4ed8 !important;
     }
 
     body:not(.is-mobile-landscape) .lyrics-hud .stamp-lyric-btn {
-        right: 42px;
+        right: 44px;
     }
 
     body:not(.is-mobile-landscape) .lyrics-hud .stamp-lyric-btn.ready-to-stamp {
         background: rgba(16, 185, 129, 0.16);
         border-color: rgba(16, 185, 129, 0.55);
-        color: #047857;
+        color: #047857 !important;
+    }
+
+    body:not(.is-mobile-landscape) .lyrics-hud .stamp-lyric-btn.ready-to-stamp:hover:not(:disabled) {
+        background: rgba(16, 185, 129, 0.28);
+        border-color: rgba(16, 185, 129, 0.8);
+        color: #065f46 !important;
     }
 }
 
@@ -6782,31 +7635,42 @@ body.ctrl-held .chord-item {
     position: absolute;
     top: 6px;
     right: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
     border-radius: 50%;
     width: 34px;
     height: 34px;
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #e2e8f0;
+    color: #f8fafc;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
     pointer-events: auto;
     z-index: 10;
 }
 
-.floating-hud-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-    transform: scale(1.05);
+.floating-hud-btn svg {
+    flex-shrink: 0;
 }
 
-.floating-hud-btn.active {
+.lyrics-hud .floating-hud-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.55);
+    color: #ffffff;
+    transform: scale(1.06);
+}
+
+.lyrics-hud .floating-hud-btn.active {
     background: rgba(59, 130, 246, 0.5);
-    border-color: rgba(96, 165, 250, 0.8);
-    color: #fff;
+    border-color: rgba(96, 165, 250, 0.85);
+    color: #ffffff;
+}
+
+.lyrics-hud .floating-hud-btn.active:hover:not(:disabled) {
+    background: rgba(59, 130, 246, 0.68);
+    border-color: rgba(147, 197, 253, 0.95);
 }
 
 #lyricsHUD:not(.left-aligned) .lyric-line.active {
@@ -6819,15 +7683,16 @@ body.ctrl-held .chord-item {
     right: 46px;
 }
 
-.stamp-lyric-btn.ready-to-stamp {
+.lyrics-hud .stamp-lyric-btn.ready-to-stamp {
     background: rgba(16, 185, 129, 0.28);
-    border-color: rgba(52, 211, 153, 0.8);
+    border-color: rgba(52, 211, 153, 0.85);
     color: #6ee7b7;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
 }
 
-.stamp-lyric-btn.ready-to-stamp:hover {
-    background: rgba(16, 185, 129, 0.45);
+.lyrics-hud .stamp-lyric-btn.ready-to-stamp:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.48);
+    border-color: rgba(110, 231, 183, 0.95);
     color: #ffffff;
 }
 

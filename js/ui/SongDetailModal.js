@@ -1088,11 +1088,16 @@ class SongDetailModal {
                     try {
                         const song = this.songManager.getSongById(this.currentSongId);
                         const updates = { chordData: chordData };
+                        if (Array.isArray(chordData.drumBeats)) {
+                            updates.drumBeats = chordData.drumBeats;
+                            delete chordData.drumBeats;
+                        }
                         
                         if (chordData.tempo) {
-                            updates.tempo = Math.round(chordData.tempo);
+                            const savedTempo = Math.round(chordData.tempo * 100) / 100;
+                            updates.tempo = savedTempo;
                             if (this.bpmDisplay) {
-                                this.bpmDisplay.textContent = Math.round(chordData.tempo);
+                                this.bpmDisplay.textContent = Math.round(savedTempo);
                             }
                         } else if (chordData.tempo === null || chordData.tempo === '') {
                             // If timeline has no tempo, keep song tempo empty unless manually entered in modal
@@ -1208,6 +1213,28 @@ class SongDetailModal {
                         console.log('Timeline tabs saved to database');
                     } catch (e) {
                         console.error('Error saving timeline tabs:', e);
+                    }
+                }
+
+                // 2.8 Save Drum Beats (Experimental Kick & Snare Tap Track)
+                else if (event.data.type === 'saveDrumBeats' && this.currentSongId) {
+                    const beatsArray = Array.isArray(event.data.drumBeats) ? event.data.drumBeats : [];
+                    try {
+                        const song = this.songManager.getSongById(this.currentSongId);
+                        const updates = { drumBeats: beatsArray };
+
+                        if (song && song.isPublic && !this.songManager.canEditPublicSong(song)) {
+                            const newSong = await this.forkCurrentSong(updates);
+                            if (newSong && this.scrollingChordsFrame && this.scrollingChordsFrame.contentWindow) {
+                                this.scrollingChordsFrame.contentWindow.postMessage({ type: 'songForked', newSongId: newSong.id }, '*');
+                            }
+                            return;
+                        }
+
+                        await this.songManager.updateSong(this.currentSongId, updates);
+                        this.checkForChanges();
+                    } catch (e) {
+                        console.error('Error saving drum beats:', e);
                     }
                 }
 
@@ -4191,13 +4218,18 @@ class SongDetailModal {
         if (this.bpmDisplay) {
             const newTempoText = this.bpmDisplay.textContent.trim();
             const newTempo = newTempoText ? parseInt(newTempoText, 10) : '';
-            updates.tempo = newTempo;
+            const song = this.songManager.getSongById(this.currentSongId);
+            const existingTempo = (song && song.tempo !== undefined && song.tempo !== null && song.tempo !== '') ? Number(song.tempo) : NaN;
+            // Preserve exact stored decimal BPM (e.g. 104.04) if the rounded display wasn't manually changed
+            const finalTempo = (newTempo !== '' && Number.isFinite(existingTempo) && Math.round(existingTempo) === newTempo)
+                ? existingTempo
+                : newTempo;
+            updates.tempo = finalTempo;
 
             // Sync with chordData if it exists to ensure timeline matches
-            const song = this.songManager.getSongById(this.currentSongId);
             if (song && song.chordData) {
                 // We create a copy of chordData to avoid direct mutation before save
-                updates.chordData = { ...song.chordData, tempo: newTempo ? newTempo : null };
+                updates.chordData = { ...song.chordData, tempo: finalTempo ? finalTempo : null };
             }
         }
         if (this.fullLyricsInput) {
@@ -4653,6 +4685,7 @@ class SongDetailModal {
             teacherNotes: song.teacherNotes || '',
             timelineNotes: song.timelineNotes || [],
             timelineTabs: song.timelineTabs || [],
+            drumBeats: song.drumBeats || [],
             userRole: localStorage.getItem('userRole') || 'student'
         }, '*');
     }

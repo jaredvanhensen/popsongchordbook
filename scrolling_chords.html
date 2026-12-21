@@ -22,7 +22,7 @@
     <meta name="apple-mobile-web-app-title" content="ChordBook">
     <meta name="supported-color-schemes" content="light">
     <meta name="forced-colors" content="none">
-    <link rel="stylesheet" href="scrolling.css?v=3.445">
+    <link rel="stylesheet" href="scrolling.css?v=3.454">
     <link rel="stylesheet" href="scrolling_mobile.css?v=3.445">
 
 </head>
@@ -330,17 +330,6 @@
                         <span class="icon">📱</span>
                         <span class="label">Switch To Timeline PLAY mode</span>
                     </div>
-                    <div id="menuMetronomeOption" class="hamburger-menu-item-static">
-                        <div class="item-label">
-                            <span class="icon">⏳</span>
-                            <span>Metronome</span>
-                        </div>
-                        <div class="toggle-switch">
-                            <input type="checkbox" id="metronomeToggle">
-                            <label for="metronomeToggle"></label>
-                        </div>
-                    </div>
-
                     <div id="menuConvertNotationBtn" class="hamburger-menu-item" role="button" tabindex="0">
                         <span class="icon">♭</span>
                         <div class="label">
@@ -349,14 +338,6 @@
                         </div>
                     </div>
 
-
-                    <div id="menuOctaveCycleBtn" class="hamburger-menu-item" role="button" tabindex="0">
-                        <span class="icon">🎹</span>
-                        <div class="label">
-                            Chord Octave
-                            <span id="menuOctaveValue" class="value-highlight">MID</span>
-                        </div>
-                    </div>
 
                     <div class="hamburger-menu-item-static">
                         <div class="item-label">
@@ -378,6 +359,11 @@
                     <div id="toggleKeyboardMenuBtn" class="hamburger-menu-item" role="button" tabindex="0">
                         <span class="icon">🎹</span>
                         <span class="label">Show/Hide Mini Keyboard</span>
+                    </div>
+
+                    <div id="toggleDrumPadMenuBtn" class="hamburger-menu-item" role="button" tabindex="0">
+                        <span class="icon">🥁</span>
+                        <span class="label">Show/Hide Drum Pad</span>
                     </div>
 
                     <div id="menuChordProgressionBtn" class="hamburger-menu-item" role="button" tabindex="0">
@@ -554,8 +540,8 @@
         </button>
         <div id="lyricLine1" class="lyric-line active"></div>
         <div id="lyricLine2" class="lyric-line upcoming"></div>
-        <button id="stampLyricBtn" title="Timestamp current lyric line" class="stamp-lyric-btn floating-hud-btn">
-            <svg viewBox="0 0 24 24" width="19" height="19" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="stampLyricBtn" title="Timestamp current lyric line" class="stamp-lyric-btn floating-hud-btn" style="padding: 0;">
+            <svg viewBox="0 0 24 24" width="21" height="21" style="width: 21px; height: 21px;" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="13" r="8"></circle>
                 <polyline points="12 9 12 13 14.5 14.5"></polyline>
                 <line x1="10" y1="2" x2="14" y2="2"></line>
@@ -725,6 +711,152 @@
         </div>
 
         <!-- Tracks Wrapper for optimized scrolling -->
+        <!-- Experimental Drum Beat Pads (Kick & Snare) -->
+        <div id="drumPadContainer" class="drum-pad-container hidden">
+            <div id="drumDragHandle" class="drum-drag-handle" title="Drag to reposition drum pad (Double-click to reset)" aria-label="Drag drum pad">
+                <svg viewBox="0 0 12 24" width="10" height="20" aria-hidden="true">
+                    <circle cx="3.5" cy="5" r="1.5" fill="currentColor"/>
+                    <circle cx="8.5" cy="5" r="1.5" fill="currentColor"/>
+                    <circle cx="3.5" cy="12" r="1.5" fill="currentColor"/>
+                    <circle cx="8.5" cy="12" r="1.5" fill="currentColor"/>
+                    <circle cx="3.5" cy="19" r="1.5" fill="currentColor"/>
+                    <circle cx="8.5" cy="19" r="1.5" fill="currentColor"/>
+                </svg>
+            </div>
+            <button id="drumKickBtn" class="drum-pad-btn drum-kick-btn" type="button" title="Kick Drum (Tap during playback with RECORD on to record beat)">
+                <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
+                    <line x1="11" y1="34" x2="6" y2="43" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="37" y1="34" x2="42" y2="43" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="24" cy="23" r="17" fill="#dc2626" stroke="#e2e8f0" stroke-width="2.5"/>
+                    <circle cx="24" cy="23" r="13.5" fill="#fef3c7" stroke="#94a3b8" stroke-width="1"/>
+                    <circle cx="24" cy="23" r="5" fill="none" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2 2"/>
+                    <circle cx="24" cy="23" r="2.5" fill="#1e293b"/>
+                    <circle cx="24" cy="7.5" r="1.3" fill="#f8fafc"/>
+                    <circle cx="24" cy="38.5" r="1.3" fill="#f8fafc"/>
+                    <circle cx="8.5" cy="23" r="1.3" fill="#f8fafc"/>
+                    <circle cx="39.5" cy="23" r="1.3" fill="#f8fafc"/>
+                </svg>
+                <span class="drum-pad-label">KICK</span>
+            </button>
+            <button id="drumSnareBtn" class="drum-pad-btn drum-snare-btn" type="button" title="Snare Drum (Tap during playback with RECORD on to record beat)">
+                <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
+                    <path d="M9 20 L9 32 C9 36 39 36 39 32 L39 20 Z" fill="#2563eb" stroke="#e2e8f0" stroke-width="1.8"/>
+                    <ellipse cx="24" cy="32" rx="15" ry="4.5" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+                    <ellipse cx="24" cy="20" rx="15" ry="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.2"/>
+                    <line x1="14" y1="24" x2="14" y2="33" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+                    <line x1="24" y1="25" x2="24" y2="35" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+                    <line x1="34" y1="24" x2="34" y2="33" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+                    <line x1="11" y1="8" x2="29" y2="21" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/>
+                    <line x1="37" y1="8" x2="19" y2="21" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round"/>
+                    <circle cx="29" cy="21" r="1.5" fill="#fde68a"/>
+                    <circle cx="19" cy="21" r="1.5" fill="#fde68a"/>
+                </svg>
+                <span class="drum-pad-label">SNARE</span>
+            </button>
+            <button id="drumLoopBtn" class="drum-loop-btn" type="button" title="Loop Beat — repeats your exact tap timing to the end of the song (tip: end by tapping Beat 1 of the next bar for exact length)" aria-label="Loop drum pattern" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="17 1 21 5 17 9"></polyline>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <polyline points="7 23 3 19 7 15"></polyline>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                </svg>
+                <span class="drum-pad-label">LOOP</span>
+            </button>
+            <button id="drumSyncBtn" class="drum-sync-btn" type="button" title="Sync Anchor — while playing, tap once on Beat 1 later in the song to lock the looped tempo" aria-label="Sync loop tempo to Beat 1" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="7"></circle>
+                    <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+                    <line x1="12" y1="2" x2="12" y2="5"></line>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                    <line x1="2" y1="12" x2="5" y2="12"></line>
+                    <line x1="19" y1="12" x2="22" y2="12"></line>
+                </svg>
+                <span class="drum-pad-label">SYNC</span>
+            </button>
+            <button id="drumLockBpmBtn" class="drum-lock-btn" type="button" title="Metronome Lock — tap Beat 1 near the start and again 30–60s later to lock exact decimal BPM for the metronome" aria-label="Lock metronome BPM with 2 taps">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                </svg>
+                <span id="drumLockBpmLabel" class="drum-pad-label">LOCK</span>
+            </button>
+            <div class="drum-pad-actions">
+                <div class="drum-pad-mini-row">
+                    <button id="drumMuteBtn" class="drum-mute-btn" type="button" title="Mute drums" aria-label="Mute drums" aria-pressed="false">
+                        <svg class="drum-icon-unmuted" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                        <svg class="drum-icon-muted" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <line x1="23" y1="9" x2="17" y2="15"></line>
+                            <line x1="17" y1="9" x2="23" y2="15"></line>
+                        </svg>
+                    </button>
+                    <button id="drumHelpBtn" class="drum-help-btn" type="button" title="How to record, loop &amp; sync drums" aria-label="Drum beat instructions">?</button>
+                    <button id="drumMinimizeBtn" class="drum-minimize-btn" type="button" title="Minimize drum pad" aria-label="Minimize drum pad">–</button>
+                </div>
+                <div class="drum-pad-mini-row">
+                    <button id="drumMetronomeBtn" class="drum-metronome-btn" type="button" title="Toggle Metronome" aria-label="Toggle metronome" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 21L9 4h6l4 17H5z"></path>
+                            <line x1="12" y1="18" x2="17" y2="8"></line>
+                            <circle cx="15.5" cy="11" r="1.3" fill="currentColor"></circle>
+                        </svg>
+                    </button>
+                    <span id="drumBpmValue" class="drum-bpm-value" title="Song BPM (click BPM button in toolbar to edit, or use LOCK)">--</span>
+                    <button id="drumUndoBtn" class="drum-undo-btn hidden" type="button" title="Undo last Loop / Sync" aria-label="Undo last drum loop or sync">↶</button>
+                    <button id="drumClearBtn" class="drum-clear-btn hidden" type="button" title="Clear recorded drum beats">🗑️</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Minimized Drum Pad Icon (Snare) -->
+        <button id="drumRestoreBtn" class="drum-restore-btn hidden" type="button" title="Show drum pad" aria-label="Show drum pad">
+            <svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+                <path d="M9 20 L9 32 C9 36 39 36 39 32 L39 20 Z" fill="#2563eb" stroke="#e2e8f0" stroke-width="1.8"/>
+                <ellipse cx="24" cy="32" rx="15" ry="4.5" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+                <ellipse cx="24" cy="20" rx="15" ry="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.2"/>
+                <line x1="14" y1="24" x2="14" y2="33" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="24" y1="25" x2="24" y2="35" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="34" y1="24" x2="34" y2="33" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="11" y1="8" x2="29" y2="21" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/>
+                <line x1="37" y1="8" x2="19" y2="21" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round"/>
+                <circle cx="29" cy="21" r="1.5" fill="#fde68a"/>
+                <circle cx="19" cy="21" r="1.5" fill="#fde68a"/>
+            </svg>
+        </button>
+
+        <!-- Drum Beat Help Popup -->
+        <div id="drumHelpOverlay" class="drum-help-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drumHelpTitle">
+            <div class="drum-help-modal">
+                <div class="drum-help-header">
+                    <h3 id="drumHelpTitle">🥁 How to use Drum Beat &amp; Sync</h3>
+                    <button id="drumHelpCloseBtn" class="drum-help-close" type="button" aria-label="Close help">×</button>
+                </div>
+                <ol class="drum-help-steps">
+                    <li>Turn <strong>RECORD</strong> on and tap <strong>4 bars</strong> (ending on Beat 1 of bar 5).</li>
+                    <li>Click <strong>LOOP</strong> to repeat your groove through the song.</li>
+                    <li>Jump ahead <strong>30–60 seconds</strong> (or to the middle of the song where the beat is still within ~half a bar of Beat 1), listen for Beat 1, and tap <strong>SYNC</strong> once on Beat 1.</li>
+                    <li>If you ever want to redo a <strong>LOOP</strong> or <strong>SYNC</strong>, click <strong>↶</strong> to step right back.</li>
+                    <li>Click <strong>Save</strong> on the timeline when you're happy with the beat (or save when prompted on close).</li>
+                </ol>
+                <div class="drum-help-tips">
+                    <p><strong>Quick Metronome Lock (no drum track needed):</strong> While playing, tap <strong>LOCK</strong> on Beat 1 near the start, then jump ahead 30–60s and tap <strong>LOCK</strong> on Beat 1 again to set the exact decimal BPM (click <strong>Save</strong> to keep it).</p>
+                    <p><strong>Multiple SYNCs:</strong> Yes! If a live recording speeds up or slows down later, jump forward and tap <strong>SYNC</strong> again (3rd, 4th, etc.). Each <strong>SYNC</strong> locks the new section without messing up earlier locked sections.</p>
+                    <p><strong>Move &amp; hide:</strong> Drag the <strong>⋮⋮</strong> grip to reposition (double-click it to reset), click <strong>–</strong> to minimize to the snare icon, or press <strong>D</strong> to show/hide the drum pad.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drum Marker Action Popover (shown when clicking a single K/S marker) -->
+        <div id="drumMarkerPopover" class="drum-marker-popover hidden" role="menu" aria-label="Drum beat marker actions">
+            <span id="drumMarkerPopoverLabel" class="drum-marker-popover-label">Kick @ 0:00</span>
+            <button id="drumMarkerDeleteBtn" class="drum-marker-delete-btn" type="button" title="Delete this drum beat" aria-label="Delete drum beat">🗑️</button>
+            <button id="drumMarkerCloseBtn" class="drum-marker-close-btn" type="button" title="Close" aria-label="Close">×</button>
+        </div>
+
         <div id="tracksContainer" class="tracks-container">
             <!-- Markers (bars/time) -->
             <div class="marker-track" id="markerTrack"></div>
@@ -733,6 +865,8 @@
             <div class="interaction-track" id="interactionTrack"></div>
             <!-- Tab markers (start-time pins) -->
             <div class="tab-track" id="tabTrack"></div>
+            <!-- Recorded drum beat markers (kick & snare) -->
+            <div class="drum-track" id="drumTrack"></div>
         </div>
 
         <!-- Recording Indicator -->
@@ -951,7 +1085,7 @@
             <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
             <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
             <script src="js/config/firebase-config.js?v=3.445"></script>
-            <script src="js/utils/FirebaseManager.js?v=3.445"></script>
+            <script src="js/utils/FirebaseManager.js?v=3.454"></script>
  
             <!-- Utils -->
             <script src="js/utils/PianoAudioPlayer.js?v=3.445" defer></script>
@@ -967,7 +1101,7 @@
             <script src="js/data/UkuleleChordDatabase.js?v=3.445" defer></script>
             <script src="js/ui/ChordFinderModal.js?v=3.445" defer></script>
             <script src="js/ui/ChordProgressionEditor.js?v=3.445" defer></script>
-            <script src="js/scrolling_chords.js?v=3.445" defer></script>
+            <script src="js/scrolling_chords.js?v=3.454" defer></script>
 </body>
 </html>
 

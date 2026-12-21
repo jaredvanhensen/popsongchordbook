@@ -74,6 +74,25 @@ if (isEmbed) {
         .pure-timeline-hamburger-menu { position: absolute !important; top: 100% !important; right: auto !important; left: 0 !important; margin-top: 15px !important; background: white !important; opacity: 1 !important; visibility: visible !important; text-shadow: none !important; min-width: 260px !important; }
         .file-input { color: #333 !important; }
         button { color: #000 !important; border-color: #ccc !important; }
+        .drum-pad-container button, .drum-marker-popover button, .drum-help-modal button { color: #f8fafc !important; }
+        .lyrics-hud .floating-hud-btn { color: #f8fafc !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+        .lyrics-hud .floating-hud-btn.active { border-color: rgba(96, 165, 250, 0.85) !important; }
+        .lyrics-hud .stamp-lyric-btn.ready-to-stamp { color: #6ee7b7 !important; border-color: rgba(52, 211, 153, 0.85) !important; }
+        .drum-pad-container .drum-pad-btn { border-color: rgba(255, 255, 255, 0.28) !important; }
+        .drum-pad-container .drum-loop-btn:not(:disabled) { border-color: rgba(16, 185, 129, 0.55) !important; }
+        .drum-pad-container .drum-sync-btn:not(:disabled) { border-color: rgba(245, 158, 11, 0.6) !important; }
+        .drum-pad-container .drum-lock-btn { border-color: rgba(167, 139, 250, 0.6) !important; }
+        .drum-pad-container .drum-lock-btn.waiting { border-color: rgba(251, 191, 36, 0.95) !important; }
+        .drum-pad-container .drum-metronome-btn.active { border-color: rgba(110, 231, 183, 0.85) !important; }
+        .drum-pad-container .drum-mute-btn.muted { border-color: rgba(252, 165, 165, 0.7) !important; }
+        .drum-pad-container .drum-mute-btn:not(.muted),
+        .drum-pad-container .drum-help-btn,
+        .drum-pad-container .drum-minimize-btn,
+        .drum-pad-container .drum-metronome-btn:not(.active),
+        .drum-pad-container .drum-undo-btn,
+        .drum-pad-container .drum-clear-btn,
+        .drum-pad-container .drum-loop-btn:disabled,
+        .drum-pad-container .drum-sync-btn:disabled { border-color: rgba(255, 255, 255, 0.22) !important; }
         .controls-container { padding-right: 44px !important; }
         @media screen and (min-width: 1024px) {
             .controls-container { padding-right: 120px !important; }
@@ -215,6 +234,912 @@ function saveTimelineTabsToParent() {
         window.parent.postMessage({
             type: 'saveTimelineTabs',
             timelineTabs: timelineTabs
+        }, '*');
+    }
+}
+
+// Experimental Drum Beat & Tap Track State
+let drumBeats = []; // Array of { time: number, type: 'kick' | 'snare' }
+let lastDrumBeatIdx = -1;
+let drumBeatFeatureEnabled = false;
+let drumSaveDebounceTimer = null;
+let drumBeatsDirty = false;
+let originalDrumBeatsJson = '[]';
+let drumNoiseBuffer = null;
+let drumMuted = false;
+let drumBasePattern = null; // { anchorTime, patternLength, hits: [{ offset, type }] }
+let drumSyncSegments = []; // [{ startTime, endTime (null for last), patternLength }]
+let drumUndoStack = []; // Snapshots of { beats, basePattern, syncSegments } before LOOP / SYNC
+let drumMinimized = false;
+let metroLockFirstTime = null;
+let selectedDrumBeat = null; // Currently selected beat object reference for popover/delete
+const DRUM_LOOKAHEAD_SEC = 0.06;
+
+function getDrumUid() {
+    return (typeof currentUid !== 'undefined' && currentUid) ? currentUid : 'guest';
+}
+
+function loadDrumMinimizeState() {
+    drumMinimized = localStorage.getItem(`feature-drum-minimized-${getDrumUid()}`) === 'true';
+}
+
+function setDrumMinimized(minimized) {
+    drumMinimized = Boolean(minimized);
+    localStorage.setItem(`feature-drum-minimized-${getDrumUid()}`, drumMinimized ? 'true' : 'false');
+    updateDrumPadVisibility();
+}
+
+function loadDrumMuteState() {
+    drumMuted = localStorage.getItem(`feature-drum-muted-${getDrumUid()}`) === 'true';
+    updateDrumMuteUI();
+}
+
+function updateDrumBpmDisplay() {
+    const el = document.getElementById('drumBpmValue');
+    if (!el) return;
+    if (typeof currentTempo === 'number' && Number.isFinite(currentTempo) && currentTempo > 0) {
+        const clean = Math.round(currentTempo * 100) / 100;
+        el.textContent = String(clean);
+    } else {
+        el.textContent = '--';
+    }
+}
+
+function updateDrumMetronomeUI() {
+    const btn = document.getElementById('drumMetronomeBtn');
+    if (!btn) return;
+    btn.classList.toggle('active', Boolean(metronomeEnabled));
+    btn.setAttribute('aria-pressed', metronomeEnabled ? 'true' : 'false');
+    btn.title = metronomeEnabled ? 'Metronome: ON (click to turn off)' : 'Metronome: OFF (click to turn on)';
+}
+
+function resetMetronomeLock() {
+    metroLockFirstTime = null;
+    const lockBtn = document.getElementById('drumLockBpmBtn');
+    const lockLabel = document.getElementById('drumLockBpmLabel');
+    if (lockBtn) lockBtn.classList.remove('waiting');
+    if (lockLabel) lockLabel.textContent = 'LOCK';
+}
+
+function handleMetronomeLockTap() {
+    const lockBtn = document.getElementById('drumLockBpmBtn');
+    const lockLabel = document.getElementById('drumLockBpmLabel');
+    if (!isPlaying || isCountingIn) {
+        if (statusText) statusText.innerText = 'Press Play first, then tap LOCK on Beat 1';
+        return;
+    }
+
+    const tapNow = performance.now();
+    const liveTime = (tapNow - (startTime || tapNow)) / 1000;
+    if (!Number.isFinite(liveTime) || liveTime < 0) return;
+
+    if (lockBtn) pulseDrumElement(lockBtn, 140);
+
+    // Tap 1: remember the first Beat 1 anchor
+    if (metroLockFirstTime === null) {
+        metroLockFirstTime = liveTime;
+        if (lockBtn) lockBtn.classList.add('waiting');
+        if (lockLabel) lockLabel.textContent = 'HIT 2';
+        if (statusText) {
+            statusText.innerText = `LOCK 1/2 @ ${formatDrumMarkerTime(liveTime)} — jump 30–60s ahead & tap LOCK on Beat 1`;
+        }
+        return;
+    }
+
+    // Tap 2: calculate exact decimal BPM and Beat 1 offset
+    const elapsed = liveTime - metroLockFirstTime;
+    if (elapsed < 1.5) {
+        if (statusText) statusText.innerText = 'Wait at least a couple bars, then tap LOCK on Beat 1 again';
+        return;
+    }
+
+    const bpb = (typeof beatsPerBar === 'number' && Number.isFinite(beatsPerBar) && beatsPerBar > 0) ? beatsPerBar : 4;
+    const refBpm = (typeof currentTempo === 'number' && Number.isFinite(currentTempo) && currentTempo > 0) ? currentTempo : 120;
+    const estBarLen = (60 / refBpm) * bpb;
+    const bars = Math.max(1, Math.round(elapsed / estBarLen));
+    const exactBarLen = elapsed / bars;
+    const exactBpm = Math.round(((bpb * 60) / exactBarLen) * 100) / 100;
+
+    if (!Number.isFinite(exactBpm) || exactBpm < 30 || exactBpm > 260) {
+        resetMetronomeLock();
+        if (statusText) statusText.innerText = 'LOCK range was too unusual — please try again closer to the song tempo';
+        return;
+    }
+
+    const firstAnchor = metroLockFirstTime;
+    resetMetronomeLock();
+
+    currentTempo = exactBpm;
+    secondsPerBeat = 60 / exactBpm;
+
+    // Anchor Beat 1 cleanly to the user's first tap so YouTube intros don't shift the bar grid
+    const beatPosAtAnchor = firstAnchor / secondsPerBeat;
+    const nearestBarStart = Math.round(beatPosAtAnchor / bpb) * bpb;
+    barOffsetInBeats = Math.round((beatPosAtAnchor - nearestBarStart) * 1000) / 1000;
+
+    if (barOffsetDisplay) {
+        const displayVal = barOffsetInBeats % 1 === 0 ? barOffsetInBeats : barOffsetInBeats.toFixed(2).replace(/\.?0+$/, '');
+        barOffsetDisplay.innerText = `Bar: ${displayVal}`;
+    }
+    if (bpmBtn) {
+        bpmBtn.innerText = window.innerWidth < 600 ? `${Math.round(exactBpm)}` : `${Math.round(exactBpm)} BPM`;
+    }
+    updateDrumBpmDisplay();
+    if (midiData && midiData.header && midiData.header.tempos) {
+        if (midiData.header.tempos.length > 0) midiData.header.tempos[0].bpm = exactBpm;
+        else midiData.header.tempos.push({ bpm: exactBpm });
+    }
+    if (midiData) {
+        markers = generateMarkers(midiData);
+        renderStaticElements();
+    }
+
+    // Re-sync metronome and turn it on so the user can immediately verify the lock
+    lastBeatPlayed = Math.floor((liveTime / secondsPerBeat) - barOffsetInBeats) - 1;
+    if (!metronomeEnabled) {
+        metronomeEnabled = true;
+        if (metronomeBtn) metronomeBtn.classList.add('active');
+        updateDrumMetronomeUI();
+        initAudio();
+    }
+
+    checkForChanges();
+
+    if (statusText) {
+        const barLabel = bars === 1 ? '1 bar' : `${bars} bars`;
+        statusText.innerText = `Locked: ${exactBpm} BPM (${barLabel}) — click Save to keep`;
+    }
+}
+
+function toggleDrumPadFeature() {
+    const nextEnabled = !isDrumBeatFeatureEnabled();
+    const uid = getDrumUid();
+    localStorage.setItem(`feature-drum-beat-enabled-${uid}`, nextEnabled ? 'true' : 'false');
+    localStorage.setItem('feature-drum-beat-enabled-global', nextEnabled ? 'true' : 'false');
+    if (nextEnabled) {
+        drumMinimized = false;
+        localStorage.setItem(`feature-drum-minimized-${uid}`, 'false');
+    }
+    updateDrumPadVisibility();
+}
+
+function updateDrumMuteUI() {
+    const container = document.getElementById('drumPadContainer');
+    const muteBtn = document.getElementById('drumMuteBtn');
+    if (container) container.classList.toggle('is-muted', drumMuted);
+    if (muteBtn) {
+        muteBtn.classList.toggle('muted', drumMuted);
+        muteBtn.setAttribute('aria-pressed', drumMuted ? 'true' : 'false');
+        muteBtn.title = drumMuted ? 'Unmute drums' : 'Mute drums';
+        muteBtn.setAttribute('aria-label', drumMuted ? 'Unmute drums' : 'Mute drums');
+    }
+}
+
+function toggleDrumMute() {
+    drumMuted = !drumMuted;
+    localStorage.setItem(`feature-drum-muted-${getDrumUid()}`, drumMuted ? 'true' : 'false');
+    updateDrumMuteUI();
+}
+
+function getDrumPadPosStorageKey() {
+    return `drum-pad-position-${getDrumUid()}`;
+}
+
+function applyCustomPosStyle(el, left, top) {
+    if (!el) return;
+    el.classList.add('is-custom-pos');
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    el.style.bottom = 'auto';
+    el.style.right = 'auto';
+    el.style.transform = 'none';
+}
+
+function clearCustomPosStyle(el) {
+    if (!el) return;
+    el.classList.remove('is-custom-pos');
+    el.style.left = '';
+    el.style.top = '';
+    el.style.bottom = '';
+    el.style.right = '';
+    el.style.transform = '';
+}
+
+function clampAndApplyDrumPadPosition(left, top, save = false) {
+    const container = document.getElementById('drumPadContainer');
+    const restoreBtn = document.getElementById('drumRestoreBtn');
+    const activeEl = (container && !container.classList.contains('hidden')) ? container : restoreBtn;
+    const parent = activeEl ? activeEl.parentElement : null;
+    if (!activeEl || !parent) return;
+    const parentRect = parent.getBoundingClientRect();
+    const rect = activeEl.getBoundingClientRect();
+    if (parentRect.width === 0 || parentRect.height === 0 || rect.width === 0 || rect.height === 0) return;
+
+    const pad = 4;
+    const maxLeft = Math.max(pad, parentRect.width - rect.width - pad);
+    const maxTop = Math.max(pad, parentRect.height - rect.height - pad);
+    const clampedLeft = Math.round(Math.min(Math.max(left, pad), maxLeft));
+    const clampedTop = Math.round(Math.min(Math.max(top, pad), maxTop));
+
+    applyCustomPosStyle(container, clampedLeft, clampedTop);
+    applyCustomPosStyle(restoreBtn, clampedLeft, clampedTop);
+
+    if (save) {
+        try {
+            localStorage.setItem(getDrumPadPosStorageKey(), JSON.stringify({ left: clampedLeft, top: clampedTop }));
+        } catch (err) {}
+    }
+}
+
+function restoreDrumPadPosition() {
+    const container = document.getElementById('drumPadContainer');
+    const restoreBtn = document.getElementById('drumRestoreBtn');
+    const anyVisible = (container && !container.classList.contains('hidden'))
+        || (restoreBtn && !restoreBtn.classList.contains('hidden'));
+    if (!anyVisible) return;
+    try {
+        const raw = localStorage.getItem(getDrumPadPosStorageKey());
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (pos && Number.isFinite(pos.left) && Number.isFinite(pos.top)) {
+            clampAndApplyDrumPadPosition(pos.left, pos.top, false);
+        }
+    } catch (err) {}
+}
+
+function resetDrumPadPosition() {
+    clearCustomPosStyle(document.getElementById('drumPadContainer'));
+    clearCustomPosStyle(document.getElementById('drumRestoreBtn'));
+    try {
+        localStorage.removeItem(getDrumPadPosStorageKey());
+    } catch (err) {}
+}
+
+function isDrumBeatFeatureEnabled() {
+    const uid = (typeof currentUid !== 'undefined' && currentUid) ? currentUid : 'guest';
+    const userPref = localStorage.getItem(`feature-drum-beat-enabled-${uid}`);
+    if (userPref !== null) return userPref === 'true';
+    return localStorage.getItem('feature-drum-beat-enabled-global') === 'true';
+}
+
+function cloneDrumBasePattern(p) {
+    if (!p) return null;
+    return {
+        anchorTime: p.anchorTime,
+        patternLength: p.patternLength,
+        hits: p.hits.map(h => ({ offset: h.offset, type: h.type }))
+    };
+}
+
+function pushDrumUndoSnapshot() {
+    drumUndoStack.push({
+        beats: drumBeats.map(b => ({ time: b.time, type: b.type })),
+        basePattern: cloneDrumBasePattern(drumBasePattern),
+        syncSegments: drumSyncSegments.map(s => ({ startTime: s.startTime, endTime: s.endTime, patternLength: s.patternLength }))
+    });
+    if (drumUndoStack.length > 10) drumUndoStack.shift();
+}
+
+function buildExpandedDrumBeats(basePattern, endTime, syncSegments = null) {
+    const maxHits = 1500;
+    const expanded = [];
+    const baseLen = basePattern.patternLength;
+    const segments = (Array.isArray(syncSegments) && syncSegments.length > 0)
+        ? syncSegments
+        : [{ startTime: basePattern.anchorTime, endTime: null, patternLength: baseLen }];
+
+    for (let s = 0; s < segments.length && expanded.length < maxHits; s++) {
+        const seg = segments[s];
+        const segEnd = (seg.endTime !== null && Number.isFinite(seg.endTime)) ? seg.endTime : endTime;
+        const scale = seg.patternLength / baseLen;
+        const epsilon = 0.002;
+        for (let cycle = 0; expanded.length < maxHits; cycle++) {
+            const cycleStart = seg.startTime + cycle * seg.patternLength;
+            if (seg.endTime !== null && cycleStart >= segEnd - epsilon) break;
+            let addedInCycle = false;
+            for (let i = 0; i < basePattern.hits.length; i++) {
+                if (expanded.length >= maxHits) break;
+                const h = basePattern.hits[i];
+                const t = Math.round((cycleStart + h.offset * scale) * 1000) / 1000;
+                if (seg.endTime !== null && t >= segEnd - epsilon) {
+                    addedInCycle = false;
+                    cycle = Infinity;
+                    break;
+                }
+                if (t > endTime) {
+                    addedInCycle = false;
+                    cycle = Infinity;
+                    break;
+                }
+                expanded.push({ time: t, type: h.type });
+                addedInCycle = true;
+            }
+            if (!addedInCycle) break;
+        }
+    }
+    return expanded;
+}
+
+function inferDrumBasePatternFromBeats(beats) {
+    if (!Array.isArray(beats) || beats.length < 2) return null;
+    const source = beats
+        .filter(b => b && typeof b.time === 'number' && Number.isFinite(b.time))
+        .slice()
+        .sort((a, b) => a.time - b.time);
+    if (source.length < 2) return null;
+
+    const firstTime = source[0].time;
+    const firstType = source[0].type;
+
+    // Look for an early repeating cycle matching the first hit's drum type and subsequent type order
+    let inferredLen = 0;
+    let sliceEnd = -1;
+    if (source.length >= 6) {
+        const maxCandidate = Math.min(source.length - 2, 32);
+        for (let k = 2; k <= maxCandidate; k++) {
+            if (source[k].type !== firstType) continue;
+            const len = source[k].time - firstTime;
+            if (len < 0.4 || len > 16) continue;
+            // Verify at least 2 hits match rhythmically in the next cycle
+            let matches = 0;
+            for (let j = 0; j < Math.min(k, 4) && k + j < source.length; j++) {
+                if (source[k + j].type === source[j].type) {
+                    const expectedT = source[j].time + len;
+                    if (Math.abs(source[k + j].time - expectedT) <= 0.08) matches++;
+                }
+            }
+            if (matches >= Math.min(k, 2)) {
+                inferredLen = len;
+                sliceEnd = k;
+                break;
+            }
+        }
+    }
+
+    if (sliceEnd > 0 && inferredLen > 0) {
+        return {
+            anchorTime: firstTime,
+            patternLength: inferredLen,
+            hits: source.slice(0, sliceEnd).map(b => ({ offset: b.time - firstTime, type: b.type }))
+        };
+    }
+
+    // Fallback: use the same self-measured tap logic as LOOP
+    const lastTime = source[source.length - 1].time;
+    const span = lastTime - firstTime;
+    if (span <= 0.05) return null;
+    const gaps = [];
+    for (let i = 1; i < source.length; i++) {
+        const g = source[i].time - source[i - 1].time;
+        if (g > 0.04) gaps.push(g);
+    }
+    gaps.sort((a, b) => a - b);
+    const estBeatGap = gaps.length > 0 ? gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * 0.65))] : span;
+    const hasClosingDownbeat = source.length >= 3 && source[0].type === source[source.length - 1].type;
+    const pattern = hasClosingDownbeat ? source.slice(0, -1) : source;
+    const patternLength = hasClosingDownbeat ? span : (span + estBeatGap);
+    if (pattern.length === 0 || patternLength <= 0.1) return null;
+    return {
+        anchorTime: firstTime,
+        patternLength,
+        hits: pattern.map(b => ({ offset: b.time - firstTime, type: b.type }))
+    };
+}
+
+function syncDrumLoopToAnchor() {
+    if (!drumBeatFeatureEnabled) return;
+    if (!Array.isArray(drumBeats) || drumBeats.length < 2) {
+        if (statusText) statusText.innerText = 'Record and LOOP a beat first, then tap SYNC on Beat 1 later';
+        return;
+    }
+
+    const tapNow = performance.now();
+    const syncTime = isPlaying ? (tapNow - (startTime || tapNow)) / 1000 : (pauseTime || 0);
+    if (!Number.isFinite(syncTime) || syncTime < 0) return;
+
+    const base = drumBasePattern || inferDrumBasePatternFromBeats(drumBeats);
+    if (!base || !base.hits || base.hits.length === 0 || base.patternLength <= 0.1) {
+        if (statusText) statusText.innerText = 'Could not detect base drum pattern — try UNDO and LOOP again';
+        return;
+    }
+
+    const existingSegs = (Array.isArray(drumSyncSegments) && drumSyncSegments.length > 0)
+        ? drumSyncSegments.map(s => ({ startTime: s.startTime, endTime: s.endTime, patternLength: s.patternLength }))
+        : [{ startTime: base.anchorTime, endTime: null, patternLength: base.patternLength }];
+
+    // Find which segment syncTime falls into so multiple SYNC anchors lock separate sections
+    let targetSegIdx = -1;
+    for (let i = 0; i < existingSegs.length; i++) {
+        const seg = existingSegs[i];
+        const segEnd = seg.endTime !== null ? seg.endTime : Infinity;
+        if (syncTime >= seg.startTime && syncTime < segEnd) {
+            targetSegIdx = i;
+            break;
+        }
+    }
+    if (targetSegIdx === -1) {
+        if (statusText) statusText.innerText = 'Jump ahead past your first Beat 1 and tap SYNC on Beat 1';
+        return;
+    }
+
+    const targetSeg = existingSegs[targetSegIdx];
+    const elapsed = syncTime - targetSeg.startTime;
+    if (elapsed < targetSeg.patternLength * 0.5) {
+        if (statusText) statusText.innerText = 'Jump further ahead (e.g. 30–60s) and tap SYNC on Beat 1';
+        return;
+    }
+
+    const cycles = Math.max(1, Math.round(elapsed / targetSeg.patternLength));
+    const newPatternLength = elapsed / cycles;
+    if (!Number.isFinite(newPatternLength) || newPatternLength < 0.25 || newPatternLength > 30) {
+        if (statusText) statusText.innerText = 'SYNC anchor was too far off — try anchoring closer';
+        return;
+    }
+
+    pushDrumUndoSnapshot();
+
+    // Lock [targetSeg.startTime .. syncTime] without disturbing earlier locked sections.
+    // For the final open segment, continue forward from syncTime at the newly locked tempo.
+    const nextSegs = existingSegs.slice(0, targetSegIdx);
+    nextSegs.push({
+        startTime: targetSeg.startTime,
+        endTime: syncTime,
+        patternLength: newPatternLength
+    });
+
+    if (targetSeg.endTime === null) {
+        nextSegs.push({
+            startTime: syncTime,
+            endTime: null,
+            patternLength: newPatternLength
+        });
+    } else {
+        // Splitting an existing locked segment preserves the later anchor
+        const remElapsed = targetSeg.endTime - syncTime;
+        const remCycles = Math.max(1, Math.round(remElapsed / targetSeg.patternLength));
+        nextSegs.push({
+            startTime: syncTime,
+            endTime: targetSeg.endTime,
+            patternLength: remElapsed / remCycles
+        });
+        for (let i = targetSegIdx + 1; i < existingSegs.length; i++) {
+            nextSegs.push(existingSegs[i]);
+        }
+    }
+
+    drumBasePattern = base;
+    drumSyncSegments = nextSegs;
+
+    const endTime = getDrumTrackEndTime(base.anchorTime, newPatternLength * 2);
+    drumBeats = buildExpandedDrumBeats(base, endTime, drumSyncSegments);
+
+    let newIdx = -1;
+    for (let i = 0; i < drumBeats.length; i++) {
+        if (drumBeats[i].time <= syncTime) newIdx = i;
+        else break;
+    }
+    lastDrumBeatIdx = newIdx;
+
+    const syncBtn = document.getElementById('drumSyncBtn');
+    if (syncBtn) pulseDrumElement(syncBtn, 150);
+
+    updateDrumPadVisibility();
+    saveDrumBeatsToParent();
+
+    if (statusText) {
+        const syncCount = drumSyncSegments.length - 1;
+        const cycleLabel = cycles === 1 ? '1 loop' : `${cycles} loops`;
+        statusText.innerText = `SYNC #${syncCount}: locked ${cycleLabel} (${newPatternLength.toFixed(3)}s/loop)`;
+    }
+}
+
+function undoLastDrumLoopAction() {
+    if (drumUndoStack.length === 0) return;
+    hideDrumMarkerPopover();
+    const prev = drumUndoStack.pop();
+    drumBeats = Array.isArray(prev.beats) ? prev.beats : [];
+    drumBasePattern = prev.basePattern || null;
+    drumSyncSegments = Array.isArray(prev.syncSegments) ? prev.syncSegments : [];
+
+    const currentPos = isPlaying ? (performance.now() - (startTime || performance.now())) / 1000 : (pauseTime || 0);
+    let newIdx = -1;
+    for (let i = 0; i < drumBeats.length; i++) {
+        if (drumBeats[i].time <= currentPos) newIdx = i;
+        else break;
+    }
+    lastDrumBeatIdx = newIdx;
+
+    updateDrumPadVisibility();
+    saveDrumBeatsToParent();
+
+    if (statusText) {
+        statusText.innerText = `Undid last loop/sync (${drumBeats.length} hits restored)`;
+    }
+}
+
+function updateDrumLoopButtonState() {
+    const loopBtn = document.getElementById('drumLoopBtn');
+    const syncBtn = document.getElementById('drumSyncBtn');
+    const undoBtn = document.getElementById('drumUndoBtn');
+    if (loopBtn) loopBtn.disabled = !drumBeatFeatureEnabled || drumBeats.length < 2;
+    if (syncBtn) syncBtn.disabled = !drumBeatFeatureEnabled || drumBeats.length < 2;
+    if (undoBtn) undoBtn.classList.toggle('hidden', !drumBeatFeatureEnabled || drumUndoStack.length === 0);
+}
+
+function getDrumTrackEndTime(firstHitTime, tailPaddingSec) {
+    let endTime = 0;
+    try {
+        if (typeof youtubePlayer !== 'undefined' && youtubePlayer && typeof youtubePlayer.getDuration === 'function') {
+            const ytDur = youtubePlayer.getDuration();
+            if (Number.isFinite(ytDur) && ytDur > 0) endTime = Math.max(endTime, ytDur);
+        }
+    } catch (e) {}
+
+    if (Array.isArray(chords) && chords.length > 0) {
+        const lastChordTime = Math.max(...chords.map(c => (c && Number.isFinite(c.time)) ? c.time : 0));
+        if (lastChordTime > 0) endTime = Math.max(endTime, lastChordTime + tailPaddingSec);
+    }
+
+    if (typeof parsedLyrics !== 'undefined' && Array.isArray(parsedLyrics) && parsedLyrics.length > 0) {
+        const lastLyricTime = Math.max(...parsedLyrics.map(l => (l && Number.isFinite(l.time)) ? l.time : 0));
+        if (lastLyricTime > 0) endTime = Math.max(endTime, lastLyricTime + tailPaddingSec);
+    }
+
+    if (endTime <= firstHitTime) {
+        endTime = firstHitTime + 240; // Fallback: 4 minutes from first hit
+    }
+    return endTime;
+}
+
+function loopDrumPatternToTrackEnd() {
+    if (!drumBeatFeatureEnabled) return;
+    if (!Array.isArray(drumBeats) || drumBeats.length < 2) {
+        if (statusText) statusText.innerText = 'Tap at least 2 drum beats while recording first';
+        return;
+    }
+
+    const source = drumBeats
+        .filter(b => b && typeof b.time === 'number' && Number.isFinite(b.time))
+        .slice()
+        .sort((a, b) => a.time - b.time);
+    if (source.length < 2) return;
+
+    const firstTime = source[0].time;
+    const lastTime = source[source.length - 1].time;
+    const span = lastTime - firstTime;
+    if (span <= 0.05) return;
+
+    // Measure the loop length directly from the user's own taps (never rely on the song's BPM grid,
+    // which can drift or be offset by YouTube intros). Original hit timings are preserved untouched.
+    const gaps = [];
+    for (let i = 1; i < source.length; i++) {
+        const g = source[i].time - source[i - 1].time;
+        if (g > 0.04) gaps.push(g);
+    }
+    gaps.sort((a, b) => a - b);
+    const estBeatGap = gaps.length > 0 ? gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * 0.65))] : span;
+
+    let pattern;
+    let patternLength;
+    const hasClosingDownbeat = source.length >= 3 && source[0].type === source[source.length - 1].type;
+    if (hasClosingDownbeat) {
+        // Exact cycle from the user's first tap to their closing Beat 1 tap; exclude the closing tap
+        // from the repeating slice so it doesn't double-trigger on the seam.
+        patternLength = span;
+        pattern = source.slice(0, -1);
+    } else {
+        // Add one trailing beat gap measured from the user's own tap spacing.
+        patternLength = span + estBeatGap;
+        pattern = source;
+    }
+    if (pattern.length === 0 || patternLength <= 0.1) return;
+
+    const basePattern = {
+        anchorTime: firstTime,
+        patternLength,
+        hits: pattern.map(hit => ({ offset: hit.time - firstTime, type: hit.type }))
+    };
+
+    const endTime = getDrumTrackEndTime(firstTime, patternLength * 2);
+    const expanded = buildExpandedDrumBeats(basePattern, endTime);
+
+    const addedCount = expanded.length - source.length;
+    if (addedCount <= 0) {
+        if (statusText) statusText.innerText = 'Drum pattern already reaches the end of the song';
+        return;
+    }
+
+    pushDrumUndoSnapshot();
+    drumBasePattern = basePattern;
+    drumSyncSegments = [{ startTime: firstTime, endTime: null, patternLength }];
+    drumBeats = expanded;
+    const currentPos = isPlaying ? (performance.now() - (startTime || performance.now())) / 1000 : (pauseTime || 0);
+    let newIdx = -1;
+    for (let i = 0; i < drumBeats.length; i++) {
+        if (drumBeats[i].time <= currentPos) newIdx = i;
+        else break;
+    }
+    lastDrumBeatIdx = newIdx;
+
+    updateDrumPadVisibility();
+    saveDrumBeatsToParent();
+
+    if (statusText) {
+        const impliedBpm = estBeatGap > 0 ? Math.round(60 / estBeatGap) : 0;
+        const bpmNote = impliedBpm > 0 ? `, ~${impliedBpm} BPM` : '';
+        statusText.innerText = `Looped ${patternLength.toFixed(2)}s pattern (+${addedCount} hits${bpmNote})`;
+    }
+}
+
+function updateDrumPadVisibility() {
+    drumBeatFeatureEnabled = isDrumBeatFeatureEnabled();
+    const container = document.getElementById('drumPadContainer');
+    const clearBtn = document.getElementById('drumClearBtn');
+    const restoreBtn = document.getElementById('drumRestoreBtn');
+    if (container) {
+        container.classList.toggle('hidden', !drumBeatFeatureEnabled || drumMinimized);
+        container.classList.toggle('is-recording', Boolean(enableTimingCapture));
+    }
+    if (restoreBtn) {
+        restoreBtn.classList.toggle('hidden', !drumBeatFeatureEnabled || !drumMinimized);
+    }
+    if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !drumBeatFeatureEnabled || drumBeats.length === 0);
+    }
+    updateDrumLoopButtonState();
+    updateDrumMuteUI();
+    updateDrumMetronomeUI();
+    updateDrumBpmDisplay();
+    if (drumBeatFeatureEnabled) restoreDrumPadPosition();
+    renderDrumMarkers();
+}
+
+function formatDrumMarkerTime(seconds) {
+    const s = Math.max(0, Number(seconds) || 0);
+    const mins = Math.floor(s / 60);
+    const secs = Math.floor(s % 60);
+    const tenths = Math.floor((s - Math.floor(s)) * 10);
+    return `${mins}:${secs.toString().padStart(2, '0')}.${tenths}`;
+}
+
+function hideDrumMarkerPopover() {
+    selectedDrumBeat = null;
+    const popover = document.getElementById('drumMarkerPopover');
+    if (popover) popover.classList.add('hidden');
+    const drumTrack = document.getElementById('drumTrack');
+    if (drumTrack) {
+        drumTrack.querySelectorAll('.drum-beat-marker.selected').forEach(node => node.classList.remove('selected'));
+    }
+}
+
+function showDrumMarkerPopover(beat, markerEl) {
+    const popover = document.getElementById('drumMarkerPopover');
+    const label = document.getElementById('drumMarkerPopoverLabel');
+    const container = document.getElementById('timeline');
+    if (!popover || !label || !container || !markerEl) return;
+
+    const drumTrack = document.getElementById('drumTrack');
+    if (drumTrack) {
+        drumTrack.querySelectorAll('.drum-beat-marker.selected').forEach(node => node.classList.remove('selected'));
+    }
+    markerEl.classList.add('selected');
+    selectedDrumBeat = beat;
+
+    const typeLabel = beat.type === 'snare' ? 'Snare' : 'Kick';
+    label.textContent = `${typeLabel} @ ${formatDrumMarkerTime(beat.time)}`;
+    popover.classList.remove('hidden');
+
+    const cRect = container.getBoundingClientRect();
+    const mRect = markerEl.getBoundingClientRect();
+    const pRect = popover.getBoundingClientRect();
+    const desiredLeft = (mRect.left - cRect.left) + (mRect.width / 2) - (pRect.width / 2);
+    const desiredTop = (mRect.top - cRect.top) - pRect.height - 8;
+    const left = Math.round(Math.min(Math.max(desiredLeft, 6), Math.max(6, cRect.width - pRect.width - 6)));
+    const top = Math.round(Math.min(Math.max(desiredTop, 6), Math.max(6, cRect.height - pRect.height - 6)));
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+}
+
+function deleteSelectedDrumBeat() {
+    if (!selectedDrumBeat) return;
+    const idx = drumBeats.indexOf(selectedDrumBeat);
+    if (idx === -1) {
+        hideDrumMarkerPopover();
+        return;
+    }
+    const deleted = drumBeats[idx];
+    pushDrumUndoSnapshot();
+    drumBeats.splice(idx, 1);
+    hideDrumMarkerPopover();
+
+    const currentPos = isPlaying ? (performance.now() - (startTime || performance.now())) / 1000 : (pauseTime || 0);
+    let newIdx = -1;
+    for (let i = 0; i < drumBeats.length; i++) {
+        if (drumBeats[i].time <= currentPos) newIdx = i;
+        else break;
+    }
+    lastDrumBeatIdx = newIdx;
+
+    updateDrumPadVisibility();
+    saveDrumBeatsToParent();
+
+    if (statusText) {
+        statusText.innerText = `Deleted ${deleted.type === 'snare' ? 'Snare' : 'Kick'} @ ${formatDrumMarkerTime(deleted.time)}`;
+    }
+}
+
+function createDrumMarkerElement(beat, pps) {
+    const type = beat.type === 'snare' ? 'snare' : 'kick';
+    const el = document.createElement('div');
+    el.className = `drum-beat-marker ${type}`;
+    if (beat === selectedDrumBeat) el.classList.add('selected');
+    el.style.left = `${Math.round(beat.time * pps)}px`;
+    el.title = `${type === 'kick' ? 'Kick' : 'Snare'} @ ${formatDrumMarkerTime(beat.time)} (drag to move, click to delete)`;
+
+    const badge = document.createElement('span');
+    badge.className = 'drum-beat-badge';
+    badge.textContent = type === 'kick' ? 'K' : 'S';
+    el.appendChild(badge);
+
+    // Individual drag left/right to adjust timing, or click to open delete popover
+    let pointerId = null;
+    let startX = 0;
+    let origTime = 0;
+    let hasMoved = false;
+    let pushedUndo = false;
+
+    el.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        e.stopPropagation();
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        origTime = beat.time;
+        hasMoved = false;
+        pushedUndo = false;
+        try {
+            el.setPointerCapture(e.pointerId);
+        } catch (err) {}
+    });
+
+    el.addEventListener('pointermove', (e) => {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        if (!hasMoved && Math.abs(dx) <= 4) return;
+        if (!hasMoved) {
+            hasMoved = true;
+            if (!pushedUndo) {
+                pushDrumUndoSnapshot();
+                pushedUndo = true;
+            }
+            hideDrumMarkerPopover();
+            el.classList.add('dragging');
+        }
+        e.preventDefault();
+        const curPps = (typeof PIXELS_PER_SECOND === 'number' && isFinite(PIXELS_PER_SECOND) && PIXELS_PER_SECOND > 0) ? PIXELS_PER_SECOND : 100;
+        const newTime = Math.max(0, Math.round((origTime + dx / curPps) * 1000) / 1000);
+        beat.time = newTime;
+        el.style.left = `${Math.round(newTime * curPps)}px`;
+        el.title = `${type === 'kick' ? 'Kick' : 'Snare'} @ ${formatDrumMarkerTime(newTime)} (drag to move, click to delete)`;
+    });
+
+    const endMarkerPointer = (e) => {
+        if (pointerId === null || (e && e.pointerId !== pointerId)) return;
+        const finishedId = pointerId;
+        pointerId = null;
+        el.classList.remove('dragging');
+        try {
+            el.releasePointerCapture(finishedId);
+        } catch (err) {}
+
+        if (hasMoved) {
+            drumBeats.sort((a, b) => a.time - b.time);
+            const currentPos = isPlaying ? (performance.now() - (startTime || performance.now())) / 1000 : (pauseTime || 0);
+            let newIdx = -1;
+            for (let i = 0; i < drumBeats.length; i++) {
+                if (drumBeats[i].time <= currentPos) newIdx = i;
+                else break;
+            }
+            lastDrumBeatIdx = newIdx;
+
+            updateDrumLoopButtonState();
+            renderDrumMarkers();
+            saveDrumBeatsToParent();
+
+            if (statusText) {
+                statusText.innerText = `Moved ${type === 'snare' ? 'Snare' : 'Kick'} to ${formatDrumMarkerTime(beat.time)}`;
+            }
+        } else {
+            showDrumMarkerPopover(beat, el);
+        }
+    };
+
+    el.addEventListener('pointerup', endMarkerPointer);
+    el.addEventListener('pointercancel', endMarkerPointer);
+    el.addEventListener('click', (e) => {
+        e.stopPropagation();
+    });
+
+    return el;
+}
+
+function renderDrumMarkers() {
+    const drumTrack = document.getElementById('drumTrack');
+    if (!drumTrack) return;
+    drumTrack.innerHTML = '';
+    if (!drumBeatFeatureEnabled || !Array.isArray(drumBeats) || drumBeats.length === 0) {
+        drumTrack._lastPps = null;
+        return;
+    }
+
+    const pps = (typeof PIXELS_PER_SECOND === 'number' && isFinite(PIXELS_PER_SECOND)) ? PIXELS_PER_SECOND : 100;
+    const frag = document.createDocumentFragment();
+
+    drumBeats.forEach((beat) => {
+        if (!beat || typeof beat.time !== 'number' || !Number.isFinite(beat.time)) return;
+        frag.appendChild(createDrumMarkerElement(beat, pps));
+    });
+
+    drumTrack.appendChild(frag);
+    drumTrack._lastPps = pps;
+}
+
+function insertDrumMarkerElement(beat, index) {
+    const drumTrack = document.getElementById('drumTrack');
+    if (!drumTrack || !drumBeatFeatureEnabled) return null;
+    if (drumTrack.children.length !== drumBeats.length - 1) {
+        renderDrumMarkers();
+        return drumTrack.children[index] || null;
+    }
+    const pps = (typeof PIXELS_PER_SECOND === 'number' && isFinite(PIXELS_PER_SECOND)) ? PIXELS_PER_SECOND : 100;
+    const el = createDrumMarkerElement(beat, pps);
+    const refNode = drumTrack.children[index] || null;
+    drumTrack.insertBefore(el, refNode);
+    return el;
+}
+
+function pulseDrumElement(el, durationMs) {
+    if (!el) return;
+    const nextClass = el._hitToggle ? 'hit-b' : 'hit-a';
+    const prevClass = el._hitToggle ? 'hit-a' : 'hit-b';
+    el._hitToggle = !el._hitToggle;
+    el.classList.remove(prevClass);
+    el.classList.add(nextClass);
+    if (el._hitTimer) clearTimeout(el._hitTimer);
+    el._hitTimer = setTimeout(() => {
+        el.classList.remove('hit-a', 'hit-b');
+        el._hitTimer = null;
+    }, durationMs);
+}
+
+function pulseDrumMarker(index) {
+    const drumTrack = document.getElementById('drumTrack');
+    if (!drumTrack) return;
+    pulseDrumElement(drumTrack.children[index], 165);
+}
+
+function saveDrumBeatsToParent() {
+    if (drumSaveDebounceTimer) {
+        clearTimeout(drumSaveDebounceTimer);
+        drumSaveDebounceTimer = null;
+    }
+    drumBeatsDirty = true;
+    // Update the timeline Save button / unsaved indicator immediately (no DB write until user saves)
+    if (typeof checkForChanges === 'function') checkForChanges();
+}
+
+function flushDrumBeatsSave() {
+    if (!drumBeatsDirty) return;
+    drumBeatsDirty = false;
+    if (drumSaveDebounceTimer) {
+        clearTimeout(drumSaveDebounceTimer);
+        drumSaveDebounceTimer = null;
+    }
+    originalDrumBeatsJson = JSON.stringify(drumBeats);
+    if (window.parent) {
+        window.parent.postMessage({
+            type: 'saveDrumBeats',
+            drumBeats: drumBeats
         }, '*');
     }
 }
@@ -485,6 +1410,18 @@ window.addEventListener('message', (event) => {
         }
         // Load tabs
         timelineTabs = Array.isArray(msg.timelineTabs) ? msg.timelineTabs : [];
+        // Load experimental drum beats
+        drumBeats = Array.isArray(msg.drumBeats) ? msg.drumBeats.slice().sort((a, b) => a.time - b.time) : [];
+        lastDrumBeatIdx = -1;
+        drumBeatsDirty = false;
+        originalDrumBeatsJson = JSON.stringify(drumBeats);
+        drumBasePattern = null;
+        drumSyncSegments = [];
+        drumUndoStack = [];
+        resetMetronomeLock();
+        hideDrumMarkerPopover();
+        loadDrumMinimizeState();
+        loadDrumMuteState();
         tabPopupClosedById = null; // Reset closed-popup state for new song
         currentTeacherNotes = msg.teacherNotes || '';
         if (msg.userRole !== undefined) {
@@ -503,6 +1440,7 @@ window.addEventListener('message', (event) => {
             syncPureTimelineButtons(); // Update UI buttons
             if (audioToggleBtn) audioToggleBtn.classList.toggle('active', audioEnabled);
         }
+        updateDrumPadVisibility();
         loadData(msg.data, msg.youtubeUrl, msg.title, msg.suggestedChords, msg.artist, msg.songTitle, msg.fullLyrics, msg.lyrics, msg.lyricOffset, msg.instrumentMode, msg.key, currentCapoValue);
         // Restore last playback position if provided
         if (msg.lastPosition && msg.lastPosition > 0) {
@@ -604,6 +1542,9 @@ window.addEventListener('message', (event) => {
         renderStaticElements();
         updateLoop();
     }
+    else if (msg.type === 'setDrumBeatEnabled') {
+        updateDrumPadVisibility();
+    }
     else if (msg.type === 'forwardKeyDown') {
         // Manually trigger the local keydown logic for forwarded keys
         const syntheticEvent = {
@@ -660,6 +1601,287 @@ document.addEventListener('DOMContentLoaded', () => {
     if (textModeHeaderNextBtn) textModeHeaderNextBtn.addEventListener('click', () => { if (typeof window.nextTextPage === 'function') window.nextTextPage(); });
     if (metronomeBtn) metronomeBtn.addEventListener('click', toggleMetronome);
     if (bpmBtn) bpmBtn.addEventListener('click', changeBpm);
+
+    const drumPadContainer = document.getElementById('drumPadContainer');
+    const drumDragHandle = document.getElementById('drumDragHandle');
+    const drumKickBtn = document.getElementById('drumKickBtn');
+    const drumSnareBtn = document.getElementById('drumSnareBtn');
+    const drumLoopBtn = document.getElementById('drumLoopBtn');
+    const drumSyncBtn = document.getElementById('drumSyncBtn');
+    const drumLockBpmBtn = document.getElementById('drumLockBpmBtn');
+    const drumMetronomeBtn = document.getElementById('drumMetronomeBtn');
+    const drumUndoBtn = document.getElementById('drumUndoBtn');
+    const drumMuteBtn = document.getElementById('drumMuteBtn');
+    const drumHelpBtn = document.getElementById('drumHelpBtn');
+    const drumHelpOverlay = document.getElementById('drumHelpOverlay');
+    const drumHelpCloseBtn = document.getElementById('drumHelpCloseBtn');
+    const drumMinimizeBtn = document.getElementById('drumMinimizeBtn');
+    const drumRestoreBtn = document.getElementById('drumRestoreBtn');
+    const drumClearBtn = document.getElementById('drumClearBtn');
+    loadDrumMinimizeState();
+    loadDrumMuteState();
+    if (drumPadContainer) {
+        // Prevent clicks/drags/scrolls inside the drum pad area from reaching the timeline behind it
+        ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu'].forEach((evt) => {
+            drumPadContainer.addEventListener(evt, (e) => {
+                e.stopPropagation();
+            });
+        });
+        drumPadContainer.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+        }, { passive: true });
+        drumPadContainer.addEventListener('wheel', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+        }, { passive: false });
+    }
+    if (drumKickBtn) {
+        drumKickBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            triggerManualDrumTap('kick');
+        });
+    }
+    if (drumSnareBtn) {
+        drumSnareBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            triggerManualDrumTap('snare');
+        });
+    }
+    if (drumLoopBtn) {
+        drumLoopBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+        });
+        drumLoopBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            loopDrumPatternToTrackEnd();
+        });
+    }
+    if (drumSyncBtn) {
+        drumSyncBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            syncDrumLoopToAnchor();
+        });
+    }
+    if (drumLockBpmBtn) {
+        drumLockBpmBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleMetronomeLockTap();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && metroLockFirstTime !== null) {
+                resetMetronomeLock();
+                if (statusText) statusText.innerText = 'Metronome Lock cancelled';
+            }
+        });
+    }
+    if (drumMetronomeBtn) {
+        drumMetronomeBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+        });
+        drumMetronomeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMetronome();
+        });
+    }
+    if (drumUndoBtn) {
+        drumUndoBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+        });
+        drumUndoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            undoLastDrumLoopAction();
+        });
+    }
+    const closeDrumHelp = () => {
+        if (drumHelpOverlay) drumHelpOverlay.classList.add('hidden');
+    };
+    if (drumHelpBtn && drumHelpOverlay) {
+        drumHelpBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        drumHelpBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            drumHelpOverlay.classList.remove('hidden');
+        });
+        drumHelpOverlay.addEventListener('pointerdown', (e) => e.stopPropagation());
+        drumHelpOverlay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (e.target === drumHelpOverlay) closeDrumHelp();
+        });
+        drumHelpOverlay.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+        if (drumHelpCloseBtn) {
+            drumHelpCloseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeDrumHelp();
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !drumHelpOverlay.classList.contains('hidden')) {
+                closeDrumHelp();
+            }
+        });
+    }
+    if (drumMinimizeBtn) {
+        drumMinimizeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        drumMinimizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setDrumMinimized(true);
+        });
+    }
+    if (drumRestoreBtn) {
+        ['pointerdown', 'mousedown', 'touchstart'].forEach((evt) => {
+            drumRestoreBtn.addEventListener(evt, (e) => e.stopPropagation(), evt === 'touchstart' ? { passive: true } : undefined);
+        });
+        drumRestoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setDrumMinimized(false);
+        });
+    }
+    const drumMarkerPopover = document.getElementById('drumMarkerPopover');
+    const drumMarkerDeleteBtn = document.getElementById('drumMarkerDeleteBtn');
+    const drumMarkerCloseBtn = document.getElementById('drumMarkerCloseBtn');
+    if (drumMarkerPopover) {
+        ['pointerdown', 'mousedown', 'click'].forEach((evt) => {
+            drumMarkerPopover.addEventListener(evt, (e) => e.stopPropagation());
+        });
+        drumMarkerPopover.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        if (drumMarkerDeleteBtn) {
+            drumMarkerDeleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteSelectedDrumBeat();
+            });
+        }
+        if (drumMarkerCloseBtn) {
+            drumMarkerCloseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideDrumMarkerPopover();
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (!selectedDrumBeat) return;
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) return;
+            if (e.key === 'Escape') {
+                hideDrumMarkerPopover();
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault();
+                deleteSelectedDrumBeat();
+            }
+        });
+    }
+    if (drumMuteBtn) {
+        drumMuteBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+        });
+        drumMuteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleDrumMute();
+        });
+    }
+    if (drumClearBtn) {
+        drumClearBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+        });
+        drumClearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            drumBeats = [];
+            lastDrumBeatIdx = -1;
+            drumBasePattern = null;
+            drumSyncSegments = [];
+            drumUndoStack = [];
+            hideDrumMarkerPopover();
+            updateDrumPadVisibility();
+            saveDrumBeatsToParent();
+        });
+    }
+    if (drumPadContainer) {
+        let isDraggingDrumPad = false;
+        let drumDragPointerId = null;
+        let drumDragOffsetX = 0;
+        let drumDragOffsetY = 0;
+
+        const startDrumPadDrag = (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            // Do not hijack button clicks (Kick, Snare, Mute, Clear)
+            if (e.target.closest('button')) return;
+            const parent = drumPadContainer.parentElement;
+            if (!parent) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const parentRect = parent.getBoundingClientRect();
+            const rect = drumPadContainer.getBoundingClientRect();
+            isDraggingDrumPad = true;
+            drumDragPointerId = e.pointerId;
+            drumDragOffsetX = e.clientX - rect.left;
+            drumDragOffsetY = e.clientY - rect.top;
+
+            // Lock to explicit left/top before moving so transform doesn't jump
+            clampAndApplyDrumPadPosition(rect.left - parentRect.left, rect.top - parentRect.top, false);
+            drumPadContainer.classList.add('is-dragging');
+            try {
+                drumPadContainer.setPointerCapture(e.pointerId);
+            } catch (err) {}
+        };
+
+        const moveDrumPadDrag = (e) => {
+            if (!isDraggingDrumPad || e.pointerId !== drumDragPointerId) return;
+            const parent = drumPadContainer.parentElement;
+            if (!parent) return;
+            e.preventDefault();
+            const parentRect = parent.getBoundingClientRect();
+            clampAndApplyDrumPadPosition(
+                e.clientX - parentRect.left - drumDragOffsetX,
+                e.clientY - parentRect.top - drumDragOffsetY,
+                false
+            );
+        };
+
+        const endDrumPadDrag = (e) => {
+            if (!isDraggingDrumPad || (e && e.pointerId !== drumDragPointerId)) return;
+            const parent = drumPadContainer.parentElement;
+            if (parent) {
+                const parentRect = parent.getBoundingClientRect();
+                const rect = drumPadContainer.getBoundingClientRect();
+                clampAndApplyDrumPadPosition(rect.left - parentRect.left, rect.top - parentRect.top, true);
+            }
+            isDraggingDrumPad = false;
+            drumDragPointerId = null;
+            drumPadContainer.classList.remove('is-dragging');
+            try {
+                if (e && e.pointerId !== undefined) drumPadContainer.releasePointerCapture(e.pointerId);
+            } catch (err) {}
+        };
+
+        drumPadContainer.addEventListener('pointerdown', startDrumPadDrag);
+        drumPadContainer.addEventListener('pointermove', moveDrumPadDrag);
+        drumPadContainer.addEventListener('pointerup', endDrumPadDrag);
+        drumPadContainer.addEventListener('pointercancel', endDrumPadDrag);
+
+        if (drumDragHandle) {
+            drumDragHandle.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                resetDrumPadPosition();
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (drumPadContainer.classList.contains('is-custom-pos')) {
+                restoreDrumPadPosition();
+            }
+        });
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                if (drumPadContainer.classList.contains('is-custom-pos')) {
+                    restoreDrumPadPosition();
+                }
+            }, 120);
+        });
+    }
+    updateDrumPadVisibility();
     if (captureBtn) captureBtn.addEventListener('click', toggleTimingCapture);
     if (audioToggleBtn) {
         audioToggleBtn.addEventListener('click', toggleAudio);
@@ -1071,12 +2293,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncSettingsMenu() {
         if (metronomeToggle) metronomeToggle.checked = metronomeEnabled;
 
-        // Sync Octave Display
-        if (menuOctaveValue) {
-            const labels = ["LOW", "MID", "HIGH"];
-            menuOctaveValue.innerText = labels[playbackOctave] || "MID";
-        }
-
         octaveOptions.forEach(opt => {
             const val = parseInt(opt.dataset.val);
             opt.classList.toggle('active', val === playbackOctave);
@@ -1104,22 +2320,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Chord Octave Cycle Switcher
-    const menuOctaveCycleBtn = document.getElementById('menuOctaveCycleBtn');
-    const menuOctaveValue = document.getElementById('menuOctaveValue');
-    if (menuOctaveCycleBtn) {
-        menuOctaveCycleBtn.addEventListener('click', () => {
-            // Cycle: 0 (Low) -> 1 (Mid) -> 2 (High) -> 0
-            playbackOctave = (playbackOctave + 1) % 3;
-            
-            // Visual feedback via trigger (optional)
-            if (typeof triggerChordAudio === 'function') triggerChordAudio('C', 1.0, true);
-            
-            // Sync visibility
-            if (typeof syncSettingsMenu === 'function') syncSettingsMenu();
-        });
-    }
-
     // Connect menu tool buttons to main logic
     const toggleKeyboardMenuBtn = document.getElementById('toggleKeyboardMenuBtn');
     if (toggleKeyboardMenuBtn) {
@@ -1128,6 +2328,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const guitarDiagram = document.getElementById('auditionGuitarDiagram');
             if (keyboard) keyboard.classList.toggle('force-hidden');
             if (guitarDiagram) guitarDiagram.classList.toggle('force-hidden');
+            // Close the menu
+            if (timelineHamburgerMenu) timelineHamburgerMenu.classList.add('hidden');
+        });
+    }
+
+    const toggleDrumPadMenuBtn = document.getElementById('toggleDrumPadMenuBtn');
+    if (toggleDrumPadMenuBtn) {
+        toggleDrumPadMenuBtn.addEventListener('click', () => {
+            toggleDrumPadFeature();
             // Close the menu
             if (timelineHamburgerMenu) timelineHamburgerMenu.classList.add('hidden');
         });
@@ -1487,6 +2696,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // Timeline Interaction (Scroll or Select)
     timeline.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#drumPadContainer, #drumRestoreBtn, #drumHelpOverlay, #drumMarkerPopover, .drum-beat-marker')) return;
+        if (selectedDrumBeat) hideDrumMarkerPopover();
         // Toggle box selection if in Selection Mode OR if in Edit Mode on PC (Mouse)
         if ((isSelectionMode || (isEditMode && e.pointerType === 'mouse')) && !e.target.closest('.marker-track-handle')) {
             // Start selection box
@@ -1508,6 +2719,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Support Pinch-to-Zoom (iPad/Touch) and Multi-pointer management
     timeline.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#drumPadContainer, #drumRestoreBtn, #drumHelpOverlay, #drumMarkerPopover, .drum-beat-marker')) return;
         timelinePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (timelinePointers.size === 2) {
             // Cancel scrolling drag if we start a pinch
@@ -1533,6 +2745,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Zoom and Scroll with Wheel
     timeline.addEventListener('wheel', (e) => {
+        if (e.target.closest('#drumPadContainer, #drumRestoreBtn, #drumHelpOverlay, #drumMarkerPopover, .drum-beat-marker')) return;
+        if (selectedDrumBeat) hideDrumMarkerPopover();
         if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
             const direction = e.deltaY < 0 ? 1 : -1;
@@ -1903,6 +3117,18 @@ function handleGlobalKeyDown(e) {
         return;
     }
 
+    // D: Show/Hide Drum Pad (only when RECORD is off, since A-G record chords during capture)
+    if (!enableTimingCapture && (e.key === "d" || e.key === "D") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const songMapOverlay = document.getElementById('songMapOverlay');
+        if (songMapOverlay && !songMapOverlay.classList.contains('hidden')) return;
+        if (document.querySelector('.inline-chord-edit-input')) return;
+        if (e.target && e.target.isContentEditable) return;
+
+        e.preventDefault();
+        toggleDrumPadFeature();
+        return;
+    }
+
     // Delete selected chords in Chord Timeline (Edit Mode only)
     if (e.key === "Delete" && isEditMode) {
         if (selectedChords.size > 0) {
@@ -2055,30 +3281,167 @@ function initAudio() {
     }
 }
 
-function playTick(isDownbeat) {
+function pulseDrumButton(type) {
+    const btn = document.getElementById(type === 'kick' ? 'drumKickBtn' : 'drumSnareBtn');
+    pulseDrumElement(btn, 115);
+}
+
+function playKickDrum(scheduleTime = null, shouldPulse = true) {
+    if (drumMuted) {
+        if (shouldPulse) pulseDrumButton('kick');
+        return;
+    }
     if (!audioCtx) initAudio();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctxNow = audioCtx.currentTime;
+    const now = (typeof scheduleTime === 'number' && scheduleTime >= ctxNow) ? scheduleTime : ctxNow;
+
+    const bodyOsc = audioCtx.createOscillator();
+    const bodyGain = audioCtx.createGain();
+    bodyOsc.type = 'sine';
+    bodyOsc.frequency.setValueAtTime(150, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(46, now + 0.085);
+    bodyGain.gain.setValueAtTime(0.9, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(audioCtx.destination);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.29);
+
+    const clickOsc = audioCtx.createOscillator();
+    const clickGain = audioCtx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(850, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(110, now + 0.018);
+    clickGain.gain.setValueAtTime(0.32, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    clickOsc.connect(clickGain);
+    clickGain.connect(audioCtx.destination);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.03);
+
+    if (shouldPulse) pulseDrumButton('kick');
+}
+
+function playSnareDrum(scheduleTime = null, shouldPulse = true) {
+    if (drumMuted) {
+        if (shouldPulse) pulseDrumButton('snare');
+        return;
+    }
+    if (!audioCtx) initAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctxNow = audioCtx.currentTime;
+    const now = (typeof scheduleTime === 'number' && scheduleTime >= ctxNow) ? scheduleTime : ctxNow;
+
+    if (!drumNoiseBuffer || drumNoiseBuffer.sampleRate !== audioCtx.sampleRate) {
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.22);
+        drumNoiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = drumNoiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+    }
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = drumNoiseBuffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(1100, now);
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.55, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noise.start(now);
+    noise.stop(now + 0.17);
+
+    const bodyOsc = audioCtx.createOscillator();
+    const bodyGain = audioCtx.createGain();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime(195, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(115, now + 0.06);
+    bodyGain.gain.setValueAtTime(0.45, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(audioCtx.destination);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.1);
+
+    if (shouldPulse) pulseDrumButton('snare');
+}
+
+function triggerManualDrumTap(type) {
+    // Capture timestamp FIRST using the smooth playhead clock before any audio/DOM work
+    const tapNow = performance.now();
+    const liveTime = isPlaying ? (tapNow - (startTime || tapNow)) / 1000 : -1;
+
+    // Trigger sound immediately with zero layout reflow
+    if (type === 'kick') playKickDrum(null, false);
+    else playSnareDrum(null, false);
+
+    pulseDrumButton(type);
+
+    if (!isPlaying || !enableTimingCapture || !drumBeatFeatureEnabled || isCountingIn) return;
+    if (!Number.isFinite(liveTime) || liveTime < 0) return;
+
+    const hitTime = Math.floor(liveTime * 1000) / 1000;
+    const newBeat = { time: hitTime, type };
+
+    // Insert in sorted order without re-sorting the whole array unnecessarily
+    let insertedIdx = drumBeats.length;
+    while (insertedIdx > 0 && drumBeats[insertedIdx - 1].time > hitTime) {
+        insertedIdx--;
+    }
+    drumBeats.splice(insertedIdx, 0, newBeat);
+    if (insertedIdx <= lastDrumBeatIdx) lastDrumBeatIdx++;
+    else lastDrumBeatIdx = insertedIdx;
+
+    // Incrementally insert only the new marker DOM node (no full track rebuild)
+    const el = insertDrumMarkerElement(newBeat, insertedIdx);
+    if (el) pulseDrumElement(el, 165);
+
+    const clearBtn = document.getElementById('drumClearBtn');
+    if (clearBtn && clearBtn.classList.contains('hidden')) {
+        clearBtn.classList.remove('hidden');
+    }
+    if (drumBeats.length >= 2) {
+        const loopBtn = document.getElementById('drumLoopBtn');
+        const syncBtn = document.getElementById('drumSyncBtn');
+        if (loopBtn && loopBtn.disabled) loopBtn.disabled = false;
+        if (syncBtn && syncBtn.disabled) syncBtn.disabled = false;
+    }
+
+    saveDrumBeatsToParent();
+}
+
+function playTick(isDownbeat, scheduleTime = null) {
+    if (!audioCtx) initAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctxNow = audioCtx.currentTime;
+    const when = (typeof scheduleTime === 'number' && scheduleTime >= ctxNow) ? scheduleTime : ctxNow;
 
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
 
     osc.type = 'sine';
     // Subtler frequencies: 1000 for downbeat, 800 for others
-    osc.frequency.setValueAtTime(isDownbeat ? 1000 : 800, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(isDownbeat ? 1000 : 800, when);
 
-    gain.gain.setValueAtTime(0.08, audioCtx.currentTime); // Very subtle
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.08, when); // Very subtle
+    gain.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
 
     osc.connect(gain);
     gain.connect(audioCtx.destination);
 
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.04);
+    osc.start(when);
+    osc.stop(when + 0.04);
 }
 
 function toggleMetronome() {
     metronomeEnabled = !metronomeEnabled;
-    metronomeBtn.classList.toggle('active', metronomeEnabled);
+    if (metronomeBtn) metronomeBtn.classList.toggle('active', metronomeEnabled);
+    updateDrumMetronomeUI();
     if (metronomeEnabled) initAudio();
 }
 
@@ -2088,6 +3451,7 @@ function changeBpm() {
             currentTempo = bpmVal;
             secondsPerBeat = 60 / bpmVal;
             bpmBtn.innerText = window.innerWidth < 600 ? `${bpmVal}` : `${bpmVal} BPM`;
+            updateDrumBpmDisplay();
 
             // Update Midi Header Data if present
             if (midiData && midiData.header && midiData.header.tempos) {
@@ -2406,6 +3770,7 @@ function restart() {
     // Reset indices so audio triggers again at 0
     lastBeatPlayed = -1;
     lastChordPlayed = -1;
+    lastDrumBeatIdx = -1;
 
     // Sync YouTube if enabled
     if (youtubePlayer && youtubePlayerContainer && !youtubePlayerContainer.classList.contains('hidden')) {
@@ -4305,6 +5670,7 @@ function finishLoading(chordCount, bpm) {
     const displayBpm = currentTempo ? Math.round(currentTempo) : null;
     statusText.innerText = window.innerWidth < 600 ? `${chordCount} chords` : (displayBpm ? `Ready! ${chordCount} chords. Tempo: ${displayBpm} BPM` : `Ready! ${chordCount} chords.`);
     if (bpmBtn) bpmBtn.innerText = displayBpm ? (window.innerWidth < 600 ? `${displayBpm}` : `${displayBpm} BPM`) : (window.innerWidth < 600 ? 'BPM' : '-- BPM');
+    updateDrumBpmDisplay();
     playPauseBtn.disabled = false;
     exportBtn.disabled = false;
     if (saveBtn) saveBtn.disabled = false;
@@ -4319,6 +5685,7 @@ function finishLoading(chordCount, bpm) {
     pause();
     pauseTime = 0;
     lastBeatPlayed = -1;
+    lastDrumBeatIdx = -1;
 
     // Apply responsive zoom for mobile: show ~3 bars by default
     if (window.innerWidth < 600) {
@@ -5569,7 +6936,20 @@ function exportToJSON() {
 
 function saveToDatabase() {
     const exportData = getExportData();
-    if (!exportData) return;
+    if (!exportData) {
+        if (drumBeatsDirty || JSON.stringify(drumBeats) !== originalDrumBeatsJson) {
+            drumBeatsDirty = true;
+            flushDrumBeatsSave();
+            if (!isPublicMode || canEditPublic) showSaveToast();
+            checkForChanges();
+        }
+        return;
+    }
+
+    // Include drumBeats in the same save message so there is only 1 DB write and 1 fork check
+    if (drumBeatsDirty || JSON.stringify(drumBeats) !== originalDrumBeatsJson) {
+        exportData.drumBeats = drumBeats.slice();
+    }
 
     console.log('Requesting parent to save chord data...', exportData);
     window.parent.postMessage({
@@ -5585,6 +6965,8 @@ function saveToDatabase() {
 
     // Update original state IMMEDIATELY so checkForChanges reflects saved state
     originalChordsJson = JSON.stringify(chords);
+    originalDrumBeatsJson = JSON.stringify(drumBeats);
+    drumBeatsDirty = false;
     originalTempo = currentTempo;
     originalBarOffset = barOffsetInBeats;
     originalLyricOffset = currentLyricOffset;
@@ -5642,7 +7024,8 @@ function checkIfHasChanges() {
         barOffsetInBeats !== originalBarOffset ||
         currentLyricOffset !== originalLyricOffset ||
         (document.getElementById('midiNotationToggle') && document.getElementById('midiNotationToggle').checked !== originalUseFlatNotation) ||
-        JSON.stringify(customMapSections) !== originalMapSectionsJson;
+        JSON.stringify(customMapSections) !== originalMapSectionsJson ||
+        JSON.stringify(drumBeats) !== originalDrumBeatsJson;
 }
 
 function checkForChanges() {
@@ -6158,6 +7541,9 @@ function renderStaticElements() {
     // Render tab markers (TAB pins on the tabTrack)
     renderTabMarkers();
 
+    // Render recorded drum beat markers on the drumTrack
+    renderDrumMarkers();
+
     if (typeof applyChordZoom === 'function') {
         applyChordZoom(window.chordZoomLevel || 0, false);
     }
@@ -6384,13 +7770,80 @@ function updateLoop() {
         else pauseTime = 0;
     }
 
-    // Metronome Logic (Accounts for Bar Adjust)
-    const currentBeat = Math.floor((playbackTime / secondsPerBeat) - barOffsetInBeats);
+    // Recorded Drum Beats Playback (Experimental) — sample-accurate Web Audio lookahead
+    if (drumBeatFeatureEnabled && drumBeats.length > 0) {
+        const horizon = playbackTime + DRUM_LOOKAHEAD_SEC;
+        if (lastDrumBeatIdx >= 0 && lastDrumBeatIdx < drumBeats.length && horizon < drumBeats[lastDrumBeatIdx].time) {
+            let newIdx = -1;
+            for (let i = 0; i < drumBeats.length; i++) {
+                if (drumBeats[i].time <= playbackTime) newIdx = i;
+                else break;
+            }
+            lastDrumBeatIdx = newIdx;
+        }
+        while (lastDrumBeatIdx + 1 < drumBeats.length && drumBeats[lastDrumBeatIdx + 1].time <= horizon) {
+            lastDrumBeatIdx++;
+            const beatIdx = lastDrumBeatIdx;
+            const beat = drumBeats[beatIdx];
+            const deltaSec = beat.time - playbackTime;
+            // Skip past hits that were jumped over during a forward seek or resume
+            if (isPlaying && deltaSec >= -0.25) {
+                if (!drumMuted) {
+                    if (!audioCtx) initAudio();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    const when = audioCtx.currentTime + Math.max(0, deltaSec);
+                    if (beat.type === 'kick') playKickDrum(when, false);
+                    else playSnareDrum(when, false);
+                }
+
+                const delayMs = Math.max(0, Math.round(deltaSec * 1000));
+                if (delayMs === 0) {
+                    pulseDrumButton(beat.type);
+                    pulseDrumMarker(beatIdx);
+                } else {
+                    setTimeout(() => {
+                        if (!isPlaying) return;
+                        pulseDrumButton(beat.type);
+                        pulseDrumMarker(beatIdx);
+                    }, delayMs);
+                }
+            }
+        }
+    }
+
+    // Metronome Logic (Accounts for Bar Adjust, Drum Beat Intro Anchor & Web Audio lookahead)
+    const drumAnchorTime = (drumBeatFeatureEnabled && drumBeats.length > 0) ? drumBeats[0].time : null;
+    const lastRecordedDrumTime = (drumBeatFeatureEnabled && drumBeats.length > 0) ? drumBeats[drumBeats.length - 1].time : -1;
+    const metroHorizonTime = playbackTime + DRUM_LOOKAHEAD_SEC;
+    const beatRefTime = drumAnchorTime !== null ? (metroHorizonTime - drumAnchorTime) : metroHorizonTime;
+    const currentBeat = drumAnchorTime !== null
+        ? Math.floor(beatRefTime / secondsPerBeat)
+        : Math.floor((metroHorizonTime / secondsPerBeat) - barOffsetInBeats);
+
     if (currentBeat > lastBeatPlayed) {
-        if (isPlaying && metronomeEnabled && playbackTime >= 0) {
-            // Check if this beat is a downbeat (Bar start)
-            const isDownbeat = currentBeat % beatsPerBar === 0;
-            playTick(isDownbeat);
+        const beatTime = drumAnchorTime !== null
+            ? (drumAnchorTime + currentBeat * secondsPerBeat)
+            : ((currentBeat + barOffsetInBeats) * secondsPerBeat);
+        const deltaSec = beatTime - playbackTime;
+        const pastRecordedIntro = drumAnchorTime === null || beatTime > lastRecordedDrumTime + (secondsPerBeat * 0.4);
+        if (isPlaying && metronomeEnabled && beatTime >= 0 && beatRefTime >= 0 && pastRecordedIntro && deltaSec >= -0.25) {
+            const beatInBar = ((currentBeat % beatsPerBar) + beatsPerBar) % beatsPerBar;
+            const useDrumMetro = drumBeatFeatureEnabled && !drumMuted;
+            if (useDrumMetro || !drumBeatFeatureEnabled) {
+                if (!audioCtx) initAudio();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const when = audioCtx.currentTime + Math.max(0, deltaSec);
+                if (useDrumMetro) {
+                    const isKickBeat = (beatInBar === 0) || (beatsPerBar >= 4 && beatInBar === 2);
+                    if (isKickBeat) playKickDrum(when, false);
+                    else playSnareDrum(when, false);
+                    const delayMs = Math.max(0, Math.round(deltaSec * 1000));
+                    if (delayMs === 0) pulseDrumButton(isKickBeat ? 'kick' : 'snare');
+                    else setTimeout(() => { if (isPlaying) pulseDrumButton(isKickBeat ? 'kick' : 'snare'); }, delayMs);
+                } else {
+                    playTick(beatInBar === 0, when);
+                }
+            }
         }
         lastBeatPlayed = currentBeat;
     } else if (currentBeat < lastBeatPlayed) {
@@ -6508,6 +7961,32 @@ function updateLoop() {
         } else {
             if (el.style.display !== 'none') el.style.display = 'none';
         }
+    }
+
+    // Drum beat marker windowing, zoom sync, and played state
+    const drumTrackEl = document.getElementById('drumTrack');
+    if (drumTrackEl && drumTrackEl.children.length > 0) {
+        const drumEls = drumTrackEl.children;
+        const ppsChanged = drumTrackEl._lastPps !== pps;
+        for (let i = 0; i < drumEls.length; i++) {
+            const el = drumEls[i];
+            const beat = drumBeats[i];
+            if (!beat) continue;
+            const absX = beat.time * pps;
+            const isVisible = absX >= viewLeft && absX <= viewRight;
+            if (isVisible) {
+                if (el.style.display === 'none') el.style.display = '';
+                if (ppsChanged) el.style.left = `${Math.round(absX)}px`;
+                if (beat.time <= playbackTime) {
+                    if (!el.classList.contains('played')) el.classList.add('played');
+                } else {
+                    if (el.classList.contains('played')) el.classList.remove('played');
+                }
+            } else {
+                if (el.style.display !== 'none') el.style.display = 'none';
+            }
+        }
+        if (ppsChanged) drumTrackEl._lastPps = pps;
     }
 
     // Marker windowing (Only if there are many markers)
@@ -6829,6 +8308,8 @@ function toggleTimingCapture() {
         captureBtn.classList.add('active');
         if (document.getElementById('songMapYouTubeBtn')) document.getElementById('songMapYouTubeBtn').classList.add('active');
         recordingIndicator.classList.remove('hidden');
+        const drumPadRecOn = document.getElementById('drumPadContainer');
+        if (drumPadRecOn) drumPadRecOn.classList.add('is-recording');
         youtubePlayerContainer.classList.remove('hidden');
         if (youtubeToggleBtn) youtubeToggleBtn.classList.add('active');
         if (youtubeToggleBtnCompact) youtubeToggleBtnCompact.classList.add('active');
@@ -6844,6 +8325,8 @@ function toggleTimingCapture() {
         captureBtn.classList.remove('active');
         if (document.getElementById('songMapYouTubeBtn')) document.getElementById('songMapYouTubeBtn').classList.remove('active');
         recordingIndicator.classList.add('hidden');
+        const drumPadRecOff = document.getElementById('drumPadContainer');
+        if (drumPadRecOff) drumPadRecOff.classList.remove('is-recording');
         // Do NOT hide or pause YouTube automatically here per user request
 
         if (isPlaying) pause();

@@ -309,6 +309,35 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.454</span>
+                    <span class="version-date">December 21, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Drum Pad &amp; Beat Recording on Scrolling Chord Timeline:</strong>
+                            <ul>
+                                <li>Fixed click/drag pass-through so tapping or dragging on the drum pad no longer scrolls the timeline or pauses YouTube playback.</li>
+                                <li>Fixed drum recording so Kick/Snare taps record accurately while RECORD is on, with visual K/S markers on the timeline, drag-to-reposition, click-to-delete popover, and Undo support.</li>
+                                <li>Eliminated recording freezes/lag by removing forced reflows, incrementally inserting markers, using Web Audio lookahead scheduling, and saving cleanly through the timeline Save button &amp; unsaved-changes prompt.</li>
+                                <li>Added draggable repositioning, minimize-to-snare-icon, Mute/Unmute, <strong>LOOP</strong> (measured from your own taps), multi-anchor <strong>SYNC</strong> (locks tempo sections independently), 2-tap <strong>LOCK</strong> (locks exact decimal BPM for the metronome while displaying rounded BPM in Song Detail Modal), BPM readout next to the moved Metronome button, and a <strong>?</strong> help popup.</li>
+                                <li>Moved <strong>Show/Hide Drum Pad</strong> (with <strong>D</strong> shortcut when not recording) into the More Options menu, removed <strong>Chord Octave</strong> and the old Profile toggle.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Lyrics HUD &amp; Embed Button Polish:</strong>
+                            <ul>
+                                <li>Matched the Lyrics HUD frosted-glass style and white hover states to the Drum Pad and fixed the undersized stopwatch icon in the retimestamp button.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Auth / New Members Tracking Fix:</strong>
+                            <ul>
+                                <li>Guarded <code>updateLastLogin()</code> to skip unverified accounts and wrote initial <code>lastLogin</code> / <code>loginCount: 1</code> directly during the first verified <code>signIn()</code> without double-counting.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.453</span>
                     <span class="version-date">December 19, 2026</span>
                 </div>
