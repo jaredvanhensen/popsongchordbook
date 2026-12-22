@@ -3992,6 +3992,35 @@ class App {
         const combinedImportBtn = document.getElementById('combinedImportBtn');
         if (combinedImportBtn) {
             combinedImportBtn.addEventListener('click', () => {
+                // Capture Band / Artist Name and Song Title so the importer & Chordify search can use them
+                const artistInput = document.getElementById('newSongArtistInput');
+                const titleInput = document.getElementById('newSongTitleInput');
+                const artist = artistInput ? artistInput.value.trim() : '';
+                const title = titleInput ? titleInput.value.trim() : '';
+
+                try {
+                    if (artist || title) {
+                        localStorage.setItem('pscb_pending_import', JSON.stringify({
+                            artist,
+                            title,
+                            timestamp: Date.now()
+                        }));
+                    } else {
+                        localStorage.removeItem('pscb_pending_import');
+                    }
+                } catch (e) {
+                    console.warn('Could not persist pending import song info:', e);
+                }
+
+                // Build extractor URL with query parameters so it works in both iframe and new tab
+                let extractorUrl = 'popsongchordbook-super-extractor-gemini.html';
+                if (artist || title) {
+                    const params = new URLSearchParams();
+                    if (artist) params.set('artist', artist);
+                    if (title) params.set('title', title);
+                    extractorUrl += `?${params.toString()}`;
+                }
+
                 // Close the Add Song modal
                 const createSongModal = document.getElementById('createSongModal');
                 if (createSongModal) createSongModal.classList.add('hidden');
@@ -3999,9 +4028,9 @@ class App {
                 const isLandscape = window.innerWidth > window.innerHeight;
                 const isPC = window.innerWidth > 1080;
                 if (isPC && isLandscape && typeof window.openDashboardPanel === 'function') {
-                    window.openDashboardPanel('popsongchordbook-super-extractor-gemini.html');
+                    window.openDashboardPanel(extractorUrl);
                 } else {
-                    window.open('popsongchordbook-super-extractor-gemini.html', '_blank');
+                    window.open(extractorUrl, '_blank');
                 }
             });
         }
@@ -4102,10 +4131,23 @@ class App {
             songToImport.chorusCue = tempPreChorusCue || '';
             }
 
+            const clearPendingImport = () => {
+                try {
+                    localStorage.removeItem('pscb_pending_import');
+                } catch (e) {}
+                const artistInput = document.getElementById('newSongArtistInput');
+                const titleInput = document.getElementById('newSongTitleInput');
+                const errorMsg = document.getElementById('createSongError');
+                if (artistInput) artistInput.value = '';
+                if (titleInput) titleInput.value = '';
+                if (errorMsg) errorMsg.classList.add('hidden');
+            };
+
             const songName = `${songToImport.artist || 'Unknown'} - ${songToImport.title || 'Untitled'}`;
 
             if (isConfirmed) {
                 await this.songManager.addSong(songToImport);
+                clearPendingImport();
                 this.loadAndRender();
                 console.log('Direct import successful for:', songName);
                 return;
@@ -4116,6 +4158,7 @@ class App {
                 `Do you want to import <strong>${songName}</strong> into your library?`,
                 async () => {
                     await this.songManager.addSong(songToImport);
+                    clearPendingImport();
                     this.loadAndRender();
 
                     // Show success using the confirmation modal in info mode

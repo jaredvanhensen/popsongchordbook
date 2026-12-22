@@ -953,6 +953,287 @@
             background: linear-gradient(135deg, #059669 0%, #047857 100%);
         }
 
+        /* --- Chordify Guided Steps (Steps 1-4) --- */
+        .chordify-steps-box {
+            background: linear-gradient(180deg, #f0f9ff 0%, #f8fafc 100%);
+            border: 1.5px solid #bae6fd;
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 18px;
+        }
+
+        .chordify-step-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .chordify-step-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .chordify-step-badge {
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+            color: #ffffff;
+            font-size: 0.78em;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            padding: 5px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            margin-top: 1px;
+        }
+
+        .chordify-step-badge.badge-external {
+            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+        }
+
+        .chordify-step-badge.badge-step3 {
+            background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+        }
+
+        .chordify-step-badge.badge-step4 {
+            background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
+        }
+
+        .chordify-step-content {
+            flex: 1;
+            min-width: 0;
+            font-size: 0.94em;
+            color: #1e293b;
+            line-height: 1.45;
+        }
+
+        .chordify-step-content strong {
+            color: #0f172a;
+        }
+
+        .chordify-step-sub {
+            display: block;
+            font-size: 0.88em;
+            color: #475569;
+            margin-top: 2px;
+        }
+
+        .chordify-search-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .chordify-search-input {
+            flex: 1;
+            min-width: 140px;
+            padding: 9px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.92em;
+            color: #1e293b;
+            background: #ffffff;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .chordify-search-input:focus {
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
+        }
+
+        .chordify-search-sep {
+            color: #64748b;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .btn-open-chordify {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            margin-right: 0;
+            font-size: 0.92em;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 3px 10px rgba(5, 150, 105, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-open-chordify:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(5, 150, 105, 0.4);
+            background: linear-gradient(135deg, #047857 0%, #0f766e 100%);
+        }
+
+        .chordify-query-preview {
+            margin-top: 7px;
+            font-size: 0.82em;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chordify-query-pill {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 0.95em;
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            border-radius: 5px;
+            padding: 1px 7px;
+            font-weight: 600;
+        }
+
+        .chordify-copy-feedback {
+            font-weight: 600;
+            color: #059669;
+            display: none;
+        }
+
+        .chordify-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 14px 0;
+            color: #4f46e5;
+            font-size: 0.82em;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+
+        .chordify-divider::before,
+        .chordify-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1.5px dashed #93c5fd;
+        }
+
+        .chordify-step4-hint {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.92em;
+            color: #5b21b6;
+            font-weight: 600;
+        }
+
+        .chordify-step4-action-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+            margin-bottom: 10px;
+            font-size: 0.98em;
+            font-weight: 700;
+            color: #5b21b6;
+        }
+
+        /* --- Collapsible Cards (Quick JSON Import & UG Extractor) --- */
+        .collapsible-header {
+            cursor: pointer;
+            user-select: none;
+            transition: filter 0.15s ease;
+        }
+
+        .collapsible-header:hover {
+            filter: brightness(1.06);
+        }
+
+        .card.collapsed .card-body {
+            display: none !important;
+        }
+
+        .card.collapsed .header-search-container {
+            display: none;
+        }
+
+        .collapse-toggle-btn {
+            margin-left: auto;
+            margin-right: 0;
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .collapse-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.32);
+        }
+
+        .collapse-toggle-btn .collapse-arrow {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            line-height: 1;
+            transform: rotate(180deg);
+        }
+
+        .card.collapsed .collapse-toggle-btn .collapse-arrow {
+            transform: rotate(0deg);
+        }
+
+        @media screen and (max-width: 768px) {
+            .chordify-step-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .chordify-search-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .chordify-search-sep {
+                display: none;
+            }
+
+            .btn-open-chordify {
+                width: 100%;
+            }
+
+            .collapsible-header {
+                flex-direction: row !important;
+                align-items: center !important;
+                flex-wrap: wrap;
+            }
+
+            .collapse-toggle-btn {
+                width: 36px !important;
+                padding: 0 !important;
+                display: inline-flex !important;
+            }
+        }
+
     </style>
 </head>
 
@@ -967,6 +1248,64 @@
         </div>
         <div class="card-body">
             <div class="midi-import-container">
+                <!-- Guided Chordify Steps 1 - 3 -->
+                <div class="chordify-steps-box" id="chordifyStepsBox">
+                    <div class="chordify-step-row">
+                        <span class="chordify-step-badge">STEP 1</span>
+                        <div class="chordify-step-content">
+                            <strong>Get timestamped chords from Chordify</strong>
+                            <span class="chordify-step-sub">Click the button below to open <strong>www.chordify.net</strong> in a new window and search for <em>"Band / Artist Name - Song Title"</em>:</span>
+                            <div class="chordify-search-row">
+                                <input type="text" id="chordifyArtistInput" class="chordify-search-input" placeholder="Band / Artist Name" onkeydown="if(event.key==='Enter') openChordifySearch()">
+                                <span class="chordify-search-sep">–</span>
+                                <input type="text" id="chordifyTitleInput" class="chordify-search-input" placeholder="Song Title" onkeydown="if(event.key==='Enter') openChordifySearch()">
+                                <button type="button" class="btn-open-chordify" id="openChordifyBtn" onclick="openChordifySearch()">🎵 Open on Chordify ↗</button>
+                            </div>
+                            <div class="chordify-query-preview" id="chordifyQueryPreview" style="display: none;">
+                                <span>Search query:</span>
+                                <span class="chordify-query-pill" id="chordifyQueryText"></span>
+                                <span class="chordify-copy-feedback" id="chordifyCopyFeedback">✓ Copied to clipboard!</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chordify-divider">
+                        <span>[On the Chordify webpage]</span>
+                    </div>
+
+                    <div class="chordify-step-row">
+                        <span class="chordify-step-badge badge-external">STEP 2</span>
+                        <div class="chordify-step-content">
+                            <strong>Copy the YouTube URL link</strong>
+                            <span class="chordify-step-sub">(Play the YouTube video and right-click the YouTube logo to copy the URL)</span>
+                            <!-- YouTube Input -->
+                            <div class="midi-yt-section" style="margin-top: 10px; background: #ffffff;">
+                                <label class="midi-field-label" for="midiYtInput">
+                                    🎬 YouTube Video Link :
+                                    <span class="field-sub">
+                                        Paste YouTube URL (right-click video on YouTube Logo) &gt; "Copy Video URL"
+                                    </span>
+                                </label>
+                                <div class="midi-yt-input-row">
+                                    <input type="text" id="midiYtInput" class="header-search-input midi-full-width"
+                                           placeholder="e.g. https://youtu.be/B_diAWMf0RE or paste YouTube link...">
+                                    <button type="button" class="btn-secondary midi-clear-yt-btn" id="midiClearYtBtn" style="display: none;" onclick="clearMidiYt()">Clear</button>
+                                </div>
+                                <div id="midiYtDetectedBadge" class="midi-yt-badge" style="display: none;">
+                                    <span>✅ <strong>YouTube Video Linked:</strong> <a id="midiYtLink" href="#" target="_blank" rel="noopener"></a></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chordify-step-row">
+                        <span class="chordify-step-badge badge-step3">STEP 3</span>
+                        <div class="chordify-step-content">
+                            <strong>Click the 3 DOTS and Download the "MIDI TIME ALIGNED" file on the Chordify page</strong>
+                        </div>
+                    </div>
+                </div>
+
                 <label for="midiFileInput" class="file-input-wrapper midi-dropzone" id="midiDropZone">
                     <span class="file-icon">🎹</span>
                     <p id="midiFileName">Select or drop a Chordify .mid / .midi file</p>
@@ -974,22 +1313,10 @@
                     <input type="file" id="midiFileInput" accept=".mid,.midi" style="display: none;">
                 </label>
 
-                <!-- YouTube Input -->
-                <div class="midi-yt-section">
-                    <label class="midi-field-label" for="midiYtInput">
-                        🎬 YouTube Video Link :
-                        <span class="field-sub">
-                            Paste YouTube URL (right-click video on YouTube Logo) &gt; "Copy Video URL"
-                        </span>
-                    </label>
-                    <div class="midi-yt-input-row">
-                        <input type="text" id="midiYtInput" class="header-search-input midi-full-width"
-                               placeholder="e.g. https://youtu.be/B_diAWMf0RE or paste YouTube link...">
-                        <button type="button" class="btn-secondary midi-clear-yt-btn" id="midiClearYtBtn" style="display: none;" onclick="clearMidiYt()">Clear</button>
-                    </div>
-                    <div id="midiYtDetectedBadge" class="midi-yt-badge" style="display: none;">
-                        <span>✅ <strong>YouTube Video Linked:</strong> <a id="midiYtLink" href="#" target="_blank" rel="noopener"></a></span>
-                    </div>
+                <!-- Step 4 overview (visible before file drop) -->
+                <div class="chordify-step4-hint" id="midiStep4Hint">
+                    <span class="chordify-step-badge badge-step4">STEP 4</span>
+                    <span>Click the <strong>IMPORT</strong> button and check the song</span>
                 </div>
 
                 <!-- Extracted Metadata & 4 Blocks (hidden until file selected) -->
@@ -1143,7 +1470,11 @@
                     </div>
 
                     <!-- Import Action Buttons -->
-                    <div class="button-group" style="margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                    <div class="chordify-step4-action-header">
+                        <span class="chordify-step-badge badge-step4">STEP 4</span>
+                        <span>Click the IMPORT button and check the song</span>
+                    </div>
+                    <div class="button-group" style="margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
                         <button id="importMidiBtn" type="button" class="btn-midi-import" onclick="importMidiSongNow()">🚀 IMPORT SONG NOW</button>
                         <button type="button" class="btn-primary" style="height: 50px; display: inline-flex; align-items: center; justify-content: center;" onclick="loadMidiToJsonEditor()">📝 Edit in JSON Output</button>
                     </div>
@@ -1152,10 +1483,13 @@
         </div>
     </div>
 
-    <!-- 1. JSON Import Section (Top) -->
-    <div class="card">
-        <div class="card-header json-header">
+    <!-- 1. JSON Import Section (Collapsed by default) -->
+    <div class="card collapsed" id="quickJsonCard">
+        <div class="card-header json-header collapsible-header" onclick="toggleCardCollapse('quickJsonCard', event)">
             <h2>📄 Quick JSON Import</h2>
+            <button type="button" class="collapse-toggle-btn" aria-label="Expand or collapse Quick JSON Import" aria-expanded="false" onclick="toggleCardCollapse('quickJsonCard', event)">
+                <span class="collapse-arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+            </button>
         </div>
         <div class="card-body">
             <div class="json-import-container">
@@ -1169,9 +1503,9 @@
         </div>
     </div>
 
-    <!-- 2. UG Import Section -->
-    <div class="card">
-        <div class="card-header">
+    <!-- 2. UG Import Section (Collapsed by default) -->
+    <div class="card collapsed" id="ugExtractCard">
+        <div class="card-header collapsible-header" onclick="toggleCardCollapse('ugExtractCard', event)">
             <h2>🎸 Extract from Ultimate Guitar</h2>
             <!-- Two separate search fields -->
             <div class="header-search-container">
@@ -1190,6 +1524,9 @@
                        onkeydown="if(event.key === 'Enter') ugSearch()">
                 <button class="header-search-btn" onclick="ugSearch()" title="Search on Ultimate Guitar">🔍 Search UG</button>
             </div>
+            <button type="button" class="collapse-toggle-btn" aria-label="Expand or collapse Extract from Ultimate Guitar" aria-expanded="false" onclick="toggleCardCollapse('ugExtractCard', event)">
+                <span class="collapse-arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+            </button>
         </div>
         <div class="card-body">
 
@@ -1269,6 +1606,130 @@
     </div>
 
     <script>
+
+        // ============================================================
+        // GUIDED CHORDIFY STEPS + COLLAPSIBLE CARDS
+        // ============================================================
+        function getChordifySearchQuery() {
+            const artist = (document.getElementById('chordifyArtistInput')?.value || '').trim();
+            const title = (document.getElementById('chordifyTitleInput')?.value || '').trim();
+            if (artist && title) return `${artist} - ${title}`;
+            return artist || title;
+        }
+
+        function updateChordifyPreviewAndMemory() {
+            const artist = (document.getElementById('chordifyArtistInput')?.value || '').trim();
+            const title = (document.getElementById('chordifyTitleInput')?.value || '').trim();
+            const query = getChordifySearchQuery();
+
+            const preview = document.getElementById('chordifyQueryPreview');
+            const queryText = document.getElementById('chordifyQueryText');
+            if (preview && queryText) {
+                if (query) {
+                    queryText.textContent = query;
+                    preview.style.display = 'flex';
+                } else {
+                    preview.style.display = 'none';
+                }
+            }
+
+            try {
+                if (artist || title) {
+                    localStorage.setItem('pscb_pending_import', JSON.stringify({
+                        artist,
+                        title,
+                        timestamp: Date.now()
+                    }));
+                }
+            } catch (e) {
+                console.warn('Could not persist Chordify query:', e);
+            }
+        }
+
+        function openChordifySearch() {
+            const query = getChordifySearchQuery();
+            updateChordifyPreviewAndMemory();
+
+            if (query && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(query).then(() => {
+                    const fb = document.getElementById('chordifyCopyFeedback');
+                    if (fb) {
+                        fb.style.display = 'inline';
+                        setTimeout(() => { fb.style.display = 'none'; }, 2500);
+                    }
+                }).catch(() => {});
+            }
+
+            const chordifyUrl = query
+                ? `https://chordify.net/search/${encodeURIComponent(query)}`
+                : 'https://chordify.net';
+            window.open(chordifyUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        function toggleCardCollapse(cardId, event) {
+            if (event) {
+                // Allow interacting with header search inputs/buttons without collapsing
+                const interactive = event.target.closest('input, textarea, select, a, .header-search-btn');
+                if (interactive) {
+                    event.stopPropagation();
+                    return;
+                }
+                event.stopPropagation();
+            }
+
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            const isCollapsed = card.classList.toggle('collapsed');
+            const btn = card.querySelector('.collapse-toggle-btn');
+            if (btn) {
+                btn.setAttribute('aria-expanded', String(!isCollapsed));
+            }
+        }
+
+        function hydratePendingImportSong() {
+            let artist = '';
+            let title = '';
+
+            try {
+                const params = new URLSearchParams(window.location.search);
+                artist = (params.get('artist') || '').trim();
+                title = (params.get('title') || '').trim();
+            } catch (e) {}
+
+            if (!artist && !title) {
+                try {
+                    const raw = localStorage.getItem('pscb_pending_import');
+                    if (raw) {
+                        const saved = JSON.parse(raw);
+                        if (saved && typeof saved === 'object') {
+                            artist = (saved.artist || '').trim();
+                            title = (saved.title || '').trim();
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            const cArtist = document.getElementById('chordifyArtistInput');
+            const cTitle = document.getElementById('chordifyTitleInput');
+            if (cArtist && artist) cArtist.value = artist;
+            if (cTitle && title) cTitle.value = title;
+
+            if (cArtist) cArtist.addEventListener('input', updateChordifyPreviewAndMemory);
+            if (cTitle) cTitle.addEventListener('input', updateChordifyPreviewAndMemory);
+
+            // Also prefill Ultimate Guitar search inputs if empty
+            const ugArtist = document.getElementById('searchArtist');
+            const ugTitle = document.getElementById('searchTitle');
+            if (ugArtist && artist && !ugArtist.value.trim()) ugArtist.value = artist;
+            if (ugTitle && title && !ugTitle.value.trim()) ugTitle.value = title;
+            if ((artist || title) && typeof updateBannerLive === 'function') {
+                updateBannerLive();
+            }
+
+            updateChordifyPreviewAndMemory();
+        }
+
+        document.addEventListener('DOMContentLoaded', hydratePendingImportSong);
 
         // ============================================================
         // MIDI IMPORT ENGINE (Chordify support)
@@ -2779,9 +3240,16 @@
         function renderMidiParsedData(parsed) {
             window.midiYearManuallyEdited = false;
             document.getElementById('midiResultContainer').style.display = 'block';
+            const step4Hint = document.getElementById('midiStep4Hint');
+            if (step4Hint) step4Hint.style.display = 'none';
 
-            document.getElementById('midiArtist').value = parsed.artist || '';
-            document.getElementById('midiTitle').value = parsed.title || '';
+            const pendingArtist = (document.getElementById('chordifyArtistInput')?.value || '').trim();
+            const pendingTitle = (document.getElementById('chordifyTitleInput')?.value || '').trim();
+            const finalArtist = parsed.artist || pendingArtist || '';
+            const finalTitle = parsed.title || pendingTitle || '';
+
+            document.getElementById('midiArtist').value = finalArtist;
+            document.getElementById('midiTitle').value = finalTitle;
             document.getElementById('midiYear').value = parsed.year || '';
             document.getElementById('midiBpm').value = parsed.bpm || 120;
             document.getElementById('midiKey').value = parsed.key || 'C';

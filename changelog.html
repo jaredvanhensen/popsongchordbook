@@ -309,6 +309,28 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.455</span>
+                    <span class="version-date">December 22, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Guided Add Song &amp; Chordify MIDI Import Flow:</strong>
+                            <ul>
+                                <li>Remembered Band / Artist Name and Song Title from the Add New Song modal when clicking <strong>Import Song</strong> (stored in <code>localStorage</code> and passed via URL query parameters for both iframe and new-tab modes), and cleared them automatically after a successful import.</li>
+                                <li>Added color-coded <strong>Steps 1–4</strong> directly in the <strong>Import MIDI (Chordify)</strong> section: Step 1 (green) with editable inputs and a direct <strong>Open on Chordify</strong> search button (<code>Artist - Title</code> + clipboard backup), Step 2 (blue) with the <strong>YouTube Video Link</strong> input placed directly underneath, Step 3 (orange) for downloading the <code>MIDI TIME ALIGNED</code> file on Chordify, and Step 4 (purple) for importing and checking the song.</li>
+                                <li>Collapsed <strong>Quick JSON Import</strong> and <strong>Extract from Ultimate Guitar</strong> by default with crisp SVG chevron toggle arrows (pointing down when collapsed, rotating up when expanded).</li>
+                            </ul>
+                        </li>
+                        <li><strong>Profile Modal Label Update:</strong>
+                            <ul>
+                                <li>Renamed the timeline capo toggle label to <em>"Also Show Original Chord names when Capo is active on timeline"</em>.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.454</span>
                     <span class="version-date">December 21, 2026</span>
                 </div>
