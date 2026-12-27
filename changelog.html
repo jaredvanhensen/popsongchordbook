@@ -309,6 +309,29 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.456</span>
+                    <span class="version-date">December 27, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Scrolling Chord Timeline — Lyric Edit Mode:</strong>
+                            <ul>
+                                <li>Added a 5-row clickable <strong>Lyric Edit Mode</strong> (<code>PREV 2</code>, <code>PREV</code>, <code>NOW</code>, <code>NEXT</code>, <code>NEXT 2</code>) with prev/next navigation, per-line timestamp clearing, Undo (with 2s rewind), and draggable per-line <code>L</code> markers on the timeline.</li>
+                                <li>Added a manual lyric input bar to type and add new lyric lines stamped at the current playback time, plus a per-row <strong>✎</strong> edit button to fix mistakes in existing lyric lines directly in the timeline.</li>
+                                <li>Guarded timeline keyboard shortcuts (<code>Ctrl+C</code>/<code>V</code>/<code>Z</code>) and HUD dragging while typing inside lyric inputs.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Edit Lyrics Modal:</strong>
+                            <ul>
+                                <li>Added a link to <strong>AZLyrics.com</strong> alongside <strong>lrclib.net</strong> and <strong>LyricRadar.com</strong>.</li>
+                                <li>Added automatic clipboard copy of the current song's title and artist (with toast notification) when clicking <strong>LyricRadar.com</strong>, since LyricRadar does not support URL query pre-fill.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.455</span>
                     <span class="version-date">December 22, 2026</span>
                 </div>

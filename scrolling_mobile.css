@@ -299,6 +299,61 @@ body.is-mobile-landscape .lyric-line.upcoming {
     color: #ffffff !important;
 }
 
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode {
+    padding: 46px 10px 6px 10px !important;
+    pointer-events: auto !important;
+    gap: 3px !important;
+}
+
+body.is-mobile-landscape .lyrics-hud.lyric-edit-mode .lyric-line {
+    display: none !important;
+}
+
+body.is-mobile-landscape .lyric-edit-row {
+    min-height: 21px !important;
+    padding: 2px 8px !important;
+    gap: 6px !important;
+}
+
+body.is-mobile-landscape .lyric-edit-text {
+    font-size: 0.78rem !important;
+}
+
+body.is-mobile-landscape .lyric-edit-row.current-line .lyric-edit-text {
+    font-size: 0.84rem !important;
+}
+
+body.is-mobile-landscape .lyric-edit-text-btn,
+body.is-mobile-landscape .lyric-edit-clear-btn {
+    width: 19px !important;
+    height: 19px !important;
+    font-size: 11px !important;
+}
+
+body.is-mobile-landscape .lyric-edit-manual-bar {
+    margin-top: 3px !important;
+    padding-top: 4px !important;
+    gap: 4px !important;
+}
+
+body.is-mobile-landscape .lyric-edit-manual-input,
+body.is-mobile-landscape .lyric-edit-manual-btn,
+body.is-mobile-landscape .lyric-edit-manual-cancel-btn {
+    height: 25px !important;
+    font-size: 0.76rem !important;
+}
+
+body.is-mobile-landscape .lyric-line-marker {
+    top: 46px !important;
+    height: 20px !important;
+    font-size: 10px !important;
+    padding: 0 5px !important;
+}
+
+body.is-mobile-landscape .lyric-line-marker::after {
+    height: 110px !important;
+}
+
 body.is-mobile-landscape:not(.edit-mode-active) .chord-buttons-container,
 body.is-mobile-landscape #statusText {
     display: none !important;

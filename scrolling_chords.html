@@ -22,8 +22,8 @@
     <meta name="apple-mobile-web-app-title" content="ChordBook">
     <meta name="supported-color-schemes" content="light">
     <meta name="forced-colors" content="none">
-    <link rel="stylesheet" href="scrolling.css?v=3.454">
-    <link rel="stylesheet" href="scrolling_mobile.css?v=3.445">
+    <link rel="stylesheet" href="scrolling.css?v=3.456">
+    <link rel="stylesheet" href="scrolling_mobile.css?v=3.446">
 
 </head>
 
@@ -538,8 +538,57 @@
                 <line x1="4" y1="18" x2="20" y2="18"></line>
             </svg>
         </button>
+        <button id="undoStampLyricBtn" type="button" title="Undo last lyric timestamp (and step back 2s)" class="undo-stamp-lyric-btn floating-hud-btn hidden" style="left: 86px; right: auto; font-size: 16px;">↩</button>
+        <div id="lyricEditStatusBadge" class="lyric-edit-status-badge hidden">
+            <button id="lyricEditPrevBtn" type="button" class="lyric-edit-nav-btn" title="Shift view to previous lyric line">‹</button>
+            <span id="lyricEditCounterText" class="lyric-edit-counter-text">LYRIC EDIT</span>
+            <button id="lyricEditNextBtn" type="button" class="lyric-edit-nav-btn" title="Shift view to next lyric line">›</button>
+        </div>
         <div id="lyricLine1" class="lyric-line active"></div>
         <div id="lyricLine2" class="lyric-line upcoming"></div>
+        <div id="lyricEditLinesContainer" class="lyric-edit-lines hidden" aria-label="Lyric timestamp editor">
+            <div class="lyric-edit-row prev2-line" id="lyricEditPrev2Row" role="button" tabindex="0" title="Click to re-stamp this line to the current playback time">
+                <span class="lyric-edit-badge" id="lyricEditPrev2Badge">PREV 2</span>
+                <span class="lyric-edit-text" id="lyricEditPrev2Text"></span>
+                <button type="button" class="lyric-edit-text-btn hidden" id="lyricEditPrev2TextBtn" title="Edit this line's text">✎</button>
+                <button type="button" class="lyric-edit-clear-btn hidden" id="lyricEditPrev2ClearBtn" title="Clear timestamp on this line so you can re-stamp it live">×</button>
+            </div>
+            <div class="lyric-edit-row prev-line" id="lyricEditPrevRow" role="button" tabindex="0" title="Click to re-stamp this previous line to the current playback time">
+                <span class="lyric-edit-badge" id="lyricEditPrevBadge">PREV</span>
+                <span class="lyric-edit-text" id="lyricEditPrevText"></span>
+                <button type="button" class="lyric-edit-text-btn hidden" id="lyricEditPrevTextBtn" title="Edit this line's text">✎</button>
+                <button type="button" class="lyric-edit-clear-btn hidden" id="lyricEditPrevClearBtn" title="Clear timestamp on this line so you can re-stamp it live">×</button>
+            </div>
+            <div class="lyric-edit-row current-line" id="lyricEditCurrentRow" role="button" tabindex="0" title="Click to stamp/re-stamp this line at the current playback time">
+                <span class="lyric-edit-badge" id="lyricEditCurrentBadge">NOW</span>
+                <span class="lyric-edit-text" id="lyricEditCurrentText"></span>
+                <button type="button" class="lyric-edit-text-btn hidden" id="lyricEditCurrentTextBtn" title="Edit this line's text">✎</button>
+                <button type="button" class="lyric-edit-clear-btn hidden" id="lyricEditCurrentClearBtn" title="Clear timestamp on this line">×</button>
+            </div>
+            <div class="lyric-edit-row next-line" id="lyricEditNextRow" role="button" tabindex="0" title="Click to stamp/re-stamp this upcoming line at the current playback time">
+                <span class="lyric-edit-badge" id="lyricEditNextBadge">NEXT</span>
+                <span class="lyric-edit-text" id="lyricEditNextText"></span>
+                <button type="button" class="lyric-edit-text-btn hidden" id="lyricEditNextTextBtn" title="Edit this line's text">✎</button>
+                <button type="button" class="lyric-edit-clear-btn hidden" id="lyricEditNextClearBtn" title="Clear timestamp on this line">×</button>
+            </div>
+            <div class="lyric-edit-row next2-line" id="lyricEditNext2Row" role="button" tabindex="0" title="Click to stamp/re-stamp this upcoming line at the current playback time">
+                <span class="lyric-edit-badge" id="lyricEditNext2Badge">NEXT 2</span>
+                <span class="lyric-edit-text" id="lyricEditNext2Text"></span>
+                <button type="button" class="lyric-edit-text-btn hidden" id="lyricEditNext2TextBtn" title="Edit this line's text">✎</button>
+                <button type="button" class="lyric-edit-clear-btn hidden" id="lyricEditNext2ClearBtn" title="Clear timestamp on this line">×</button>
+            </div>
+        </div>
+        <div id="lyricEditManualBar" class="lyric-edit-manual-bar hidden" aria-label="Type or edit a lyric line">
+            <input id="lyricEditManualInput" type="text" class="lyric-edit-manual-input" placeholder="Type a new line, or click ✎ on a row to edit…" autocomplete="off" spellcheck="false" />
+            <button id="lyricEditManualAddBtn" type="button" class="lyric-edit-manual-btn" title="Add line at the current playback time (Enter)">+ Add</button>
+            <button id="lyricEditManualCancelBtn" type="button" class="lyric-edit-manual-cancel-btn hidden" title="Cancel editing (Esc)">×</button>
+        </div>
+        <button id="lyricEditModeBtn" type="button" title="Lyric Edit Mode (fix previous lines &amp; drag per-line L markers)" class="lyric-edit-mode-btn floating-hud-btn hidden" style="right: 86px; padding: 0;">
+            <svg viewBox="0 0 24 24" width="18" height="18" style="width: 18px; height: 18px;" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+        </button>
         <button id="stampLyricBtn" title="Timestamp current lyric line" class="stamp-lyric-btn floating-hud-btn" style="padding: 0;">
             <svg viewBox="0 0 24 24" width="21" height="21" style="width: 21px; height: 21px;" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="13" r="8"></circle>
@@ -864,6 +913,7 @@
             <div class="chord-track" id="chordTrack"></div>
             <div class="interaction-track" id="interactionTrack"></div>
             <!-- Tab markers (start-time pins) -->
+            <div class="lyric-marker-track" id="lyricMarkerTrack"></div>
             <div class="tab-track" id="tabTrack"></div>
             <!-- Recorded drum beat markers (kick & snare) -->
             <div class="drum-track" id="drumTrack"></div>
@@ -1101,7 +1151,7 @@
             <script src="js/data/UkuleleChordDatabase.js?v=3.445" defer></script>
             <script src="js/ui/ChordFinderModal.js?v=3.445" defer></script>
             <script src="js/ui/ChordProgressionEditor.js?v=3.445" defer></script>
-            <script src="js/scrolling_chords.js?v=3.454" defer></script>
+            <script src="js/scrolling_chords.js?v=3.456" defer></script>
 </body>
 </html>
 

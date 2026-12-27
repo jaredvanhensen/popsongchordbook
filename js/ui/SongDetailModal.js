@@ -1438,6 +1438,47 @@ class SongDetailModal {
             });
         }
 
+        // Copy current song title & artist when clicking LyricRadar.com (since LyricRadar does not support URL query pre-fill)
+        if (this.lyricradarLink && !this.lyricradarLink.dataset.copyBound) {
+            this.lyricradarLink.dataset.copyBound = '1';
+            this.lyricradarLink.addEventListener('click', () => {
+                if (!this.currentSongId) return;
+                const song = this.songManager.getSongById(this.currentSongId);
+                if (!song) return;
+                const title = (song.title || '').trim();
+                const artist = (song.artist || '').trim();
+                const searchText = [title, artist].filter(Boolean).join(' ');
+                if (!searchText) return;
+
+                const showCopyToast = () => {
+                    const existing = document.getElementById('lyricradarCopyToast');
+                    if (existing) existing.remove();
+                    const toast = document.createElement('div');
+                    toast.id = 'lyricradarCopyToast';
+                    toast.textContent = `Copied "${searchText}" — paste into LyricRadar search`;
+                    toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.35);z-index:99999;pointer-events:none;border:1px solid rgba(99,102,241,0.5);';
+                    document.body.appendChild(toast);
+                    setTimeout(() => toast.remove(), 3500);
+                };
+
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(searchText).then(showCopyToast).catch(() => {
+                        try {
+                            const temp = document.createElement('textarea');
+                            temp.value = searchText;
+                            temp.style.position = 'fixed';
+                            temp.style.opacity = '0';
+                            document.body.appendChild(temp);
+                            temp.select();
+                            document.execCommand('copy');
+                            temp.remove();
+                            showCopyToast();
+                        } catch (err) {}
+                    });
+                }
+            });
+        }
+
         // Setup Lyrics Edit Modal buttons
         if (this.openLyricsModalBtn && this.lyricsEditModal) {
             this.openLyricsModalBtn.addEventListener('click', (e) => {

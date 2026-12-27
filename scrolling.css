@@ -4287,8 +4287,8 @@ body.ctrl-held .chord-item {
     }
 
     #lyricsHUD:not(.left-aligned) .lyric-line.active {
-        padding-left: 36px !important;
-        padding-right: 72px !important;
+        padding-left: 86px !important;
+        padding-right: 126px !important;
         box-sizing: border-box !important;
     }
 
@@ -7674,8 +7674,8 @@ body.ctrl-held .chord-item {
 }
 
 #lyricsHUD:not(.left-aligned) .lyric-line.active {
-    padding-left: 72px;
-    padding-right: 72px;
+    padding-left: 86px;
+    padding-right: 126px;
     box-sizing: border-box;
 }
 
@@ -7701,6 +7701,541 @@ body.ctrl-held .chord-item {
     border-color: #34d399 !important;
     color: #ffffff !important;
     transform: scale(1.16) !important;
+}
+
+/* =====================================================
+   LYRIC EDIT MODE (3-Line Clickable HUD + Per-Line L Markers)
+   ===================================================== */
+.lyrics-hud .lyric-edit-mode-btn.active {
+    background: rgba(245, 158, 11, 0.35);
+    border-color: rgba(251, 191, 36, 0.9);
+    color: #fef08a;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+
+.lyrics-hud .undo-stamp-lyric-btn {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+}
+
+.lyrics-hud .undo-stamp-lyric-btn:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.42);
+    border-color: rgba(252, 211, 77, 0.95);
+    color: #ffffff;
+}
+
+#lyricsHUD.lyric-edit-mode,
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode,
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode {
+    padding: 48px 14px 10px 14px !important;
+    background: rgba(15, 23, 42, 0.9) !important;
+    border: 1px solid rgba(251, 191, 36, 0.55) !important;
+    pointer-events: auto !important;
+    max-width: 920px;
+}
+
+#lyricsHUD.lyric-edit-mode .lyric-edit-lines {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 8px;
+}
+
+.lyrics-hud.lyric-edit-mode .lyric-line {
+    display: none !important;
+}
+
+.lyric-edit-status-badge {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fde68a;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    pointer-events: auto;
+    z-index: 12;
+}
+
+.lyric-edit-status-badge.hidden {
+    display: none !important;
+}
+
+.lyric-edit-nav-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-size: 15px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.lyric-edit-nav-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+}
+
+.lyric-edit-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.lyric-edit-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    pointer-events: auto;
+}
+
+.lyric-edit-lines.hidden {
+    display: none !important;
+}
+
+.lyric-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    pointer-events: auto;
+    text-align: left;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    user-select: none;
+    min-height: 26px;
+    box-sizing: border-box;
+}
+
+.lyric-edit-row.is-empty {
+    opacity: 0.42;
+    cursor: default;
+    pointer-events: none;
+}
+
+.lyric-edit-row:hover:not(.is-empty) {
+    transform: translateX(2px);
+    filter: brightness(1.12);
+}
+
+.lyric-edit-row.prev2-line {
+    background: rgba(249, 115, 22, 0.14);
+    border: 1px solid rgba(251, 146, 60, 0.45);
+    color: #fed7aa;
+}
+
+.lyric-edit-row.prev-line {
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.58);
+    color: #fde68a;
+}
+
+.lyric-edit-row.current-line {
+    background: rgba(16, 185, 129, 0.24);
+    border: 1.5px solid rgba(52, 211, 153, 0.9);
+    color: #ffffff;
+    font-weight: 800;
+}
+
+.lyric-edit-row.next-line {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.5);
+    color: #e0f2fe;
+}
+
+.lyric-edit-row.next2-line {
+    background: rgba(139, 92, 246, 0.14);
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    color: #ddd6fe;
+}
+
+.lyric-edit-row.stamped-flash {
+    background: rgba(16, 185, 129, 0.65) !important;
+    border-color: #ffffff !important;
+    transform: scale(1.015) !important;
+}
+
+.lyric-edit-badge {
+    flex-shrink: 0;
+    font-size: 0.68rem;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    letter-spacing: 0.02em;
+    min-width: 72px;
+    text-align: center;
+}
+
+.lyric-edit-row.prev2-line .lyric-edit-badge {
+    color: #fdba74;
+}
+
+.lyric-edit-row.prev-line .lyric-edit-badge {
+    color: #fcd34d;
+}
+
+.lyric-edit-row.current-line .lyric-edit-badge {
+    color: #6ee7b7;
+}
+
+.lyric-edit-row.next-line .lyric-edit-badge {
+    color: #7dd3fc;
+}
+
+.lyric-edit-row.next2-line .lyric-edit-badge {
+    color: #c4b5fd;
+}
+
+.lyric-edit-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.96rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lyric-edit-row.current-line .lyric-edit-text {
+    font-size: 1.06rem;
+}
+
+.lyric-edit-clear-btn {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.32);
+    color: #fca5a5;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.lyric-edit-clear-btn:hover {
+    background: rgba(239, 68, 68, 0.6);
+    border-color: rgba(252, 165, 165, 0.95);
+    color: #ffffff;
+}
+
+.lyric-edit-clear-btn.hidden {
+    display: none !important;
+}
+
+.lyric-edit-row.is-editing-text {
+    box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.95);
+}
+
+.lyric-edit-text-btn {
+    flex-shrink: 0;
+    width: 24px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    background: rgba(245, 158, 11, 0.24);
+    color: #fef08a;
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.lyric-edit-text-btn:hover {
+    background: rgba(245, 158, 11, 0.55);
+    border-color: rgba(252, 211, 77, 0.95);
+    color: #ffffff;
+}
+
+.lyric-edit-text-btn.hidden {
+    display: none !important;
+}
+
+.lyric-edit-manual-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: auto;
+    box-sizing: border-box;
+}
+
+.lyric-edit-manual-bar.hidden {
+    display: none !important;
+}
+
+.lyric-edit-manual-input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    font-size: 0.86rem;
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.lyric-edit-manual-input::placeholder {
+    color: rgba(148, 163, 184, 0.8);
+}
+
+.lyric-edit-manual-input:focus {
+    border-color: rgba(52, 211, 153, 0.9);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+
+.lyric-edit-manual-btn {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid rgba(52, 211, 153, 0.85);
+    background: rgba(16, 185, 129, 0.35);
+    color: #ecfdf5;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.lyric-edit-manual-btn:hover {
+    background: rgba(16, 185, 129, 0.6);
+    color: #ffffff;
+}
+
+.lyric-edit-manual-cancel-btn {
+    flex-shrink: 0;
+    width: 28px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.lyric-edit-manual-cancel-btn:hover {
+    background: rgba(239, 68, 68, 0.45);
+    border-color: rgba(252, 165, 165, 0.85);
+    color: #ffffff;
+}
+
+.lyric-edit-manual-cancel-btn.hidden {
+    display: none !important;
+}
+
+/* Dedicated Timeline Lane for Per-Line Draggable L Markers */
+.lyric-marker-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+    z-index: 1020;
+    display: none;
+}
+
+body.lyric-edit-mode .lyric-marker-track {
+    display: block;
+}
+
+body.lyric-edit-mode .marker.lyrics-sync {
+    opacity: 0.24 !important;
+    pointer-events: none !important;
+}
+
+.lyric-line-marker {
+    position: absolute;
+    top: 52px;
+    transform: translateX(-50%);
+    height: 26px;
+    min-width: 34px;
+    padding: 0 7px;
+    border-radius: 6px;
+    background: #3b0764;
+    border: 1.5px solid #c4b5fd;
+    color: #f5f3ff;
+    font-size: 11px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto !important;
+    cursor: grab !important;
+    touch-action: none !important;
+    user-select: none;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+}
+
+/* On desktop / tablet (non-mobile-landscape), place per-line L markers along a clear bottom lane
+   so they never hide behind the top Lyrics HUD! */
+@media (min-width: 601px) {
+    body:not(.is-mobile-landscape) .lyric-line-marker {
+        top: auto;
+        bottom: 40px;
+    }
+
+    body:not(.is-mobile-landscape) .lyric-line-marker::after {
+        top: auto;
+        bottom: 100%;
+        height: 220px;
+    }
+}
+
+.lyric-line-marker::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 0;
+    height: 180px;
+    border-left: 1px dashed rgba(196, 181, 253, 0.45);
+    pointer-events: none;
+}
+
+.lyric-line-marker:hover {
+    transform: translateX(-50%) scale(1.1);
+    z-index: 40;
+}
+
+.lyric-line-marker.is-prev2 {
+    background: #7c2d12;
+    border-color: #fb923c;
+    color: #ffedd5;
+    z-index: 20;
+}
+
+.lyric-line-marker.is-prev2::after {
+    border-left-color: rgba(251, 146, 60, 0.55);
+}
+
+.lyric-line-marker.is-prev {
+    background: #92400e;
+    border-color: #fbbf24;
+    color: #fef3c7;
+    z-index: 25;
+}
+
+.lyric-line-marker.is-prev::after {
+    border-left-color: rgba(251, 191, 36, 0.7);
+}
+
+.lyric-line-marker.is-current {
+    background: #065f46;
+    border-color: #34d399;
+    color: #ffffff;
+    z-index: 30;
+    box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.4), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.lyric-line-marker.is-current::after {
+    border-left-color: rgba(52, 211, 153, 0.85);
+    border-left-width: 1.5px;
+}
+
+.lyric-line-marker.is-next {
+    background: #075985;
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    z-index: 22;
+}
+
+.lyric-line-marker.is-next::after {
+    border-left-color: rgba(56, 189, 248, 0.65);
+}
+
+.lyric-line-marker.is-next2 {
+    background: #4c1d95;
+    border-color: #a78bfa;
+    color: #ede9fe;
+    z-index: 18;
+}
+
+.lyric-line-marker.is-next2::after {
+    border-left-color: rgba(167, 139, 250, 0.55);
+}
+
+.lyric-line-marker.dragging {
+    cursor: grabbing;
+    z-index: 50;
+    transform: translateX(-50%) scale(1.16);
+    box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 600px) {
+    .lyrics-hud:not(.lyric-edit-mode) {
+        padding-top: 44px !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    #lyricsHUD:not(.left-aligned) .lyric-line.active {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .lyric-edit-badge {
+        min-width: 60px;
+        font-size: 0.62rem;
+        padding: 2px 4px;
+    }
+
+    .lyric-edit-text {
+        font-size: 0.84rem;
+    }
+
+    .lyric-edit-row.current-line .lyric-edit-text {
+        font-size: 0.9rem;
+    }
+
+    .lyric-edit-status-badge {
+        font-size: 0.62rem;
+        padding: 0 4px;
+        gap: 3px;
+        max-width: 120px;
+    }
 }
 
 /* Make buttons visible on white background of text mode */
