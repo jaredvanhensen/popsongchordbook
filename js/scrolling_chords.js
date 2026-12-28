@@ -78,9 +78,8 @@ if (isEmbed) {
         .drum-pad-container button, .drum-marker-popover button, .drum-help-modal button { color: #f8fafc !important; }
         .lyrics-hud .floating-hud-btn { color: #f8fafc !important; border-color: rgba(255, 255, 255, 0.24) !important; }
         .lyrics-hud .floating-hud-btn.active { border-color: rgba(96, 165, 250, 0.85) !important; }
-        .lyrics-hud .stamp-lyric-btn.ready-to-stamp { color: #6ee7b7 !important; border-color: rgba(52, 211, 153, 0.85) !important; }
-        .lyrics-hud .lyric-edit-mode-btn.active { color: #fef08a !important; border-color: rgba(251, 191, 36, 0.9) !important; }
-        .lyrics-hud .undo-stamp-lyric-btn { color: #fde68a !important; border-color: rgba(251, 191, 36, 0.65) !important; }
+        .lyrics-hud .lyric-edit-mode-btn.active { color: #fef08a !important; border-color: rgba(251, 191, 36, 0.95) !important; }
+        .lyrics-hud .lyric-edit-reset-all-btn { color: #fed7aa !important; border-color: rgba(251, 146, 60, 0.55) !important; }
         .lyrics-hud .lyric-edit-nav-btn { color: #f8fafc !important; border-color: rgba(255, 255, 255, 0.25) !important; }
         .lyrics-hud .lyric-edit-clear-btn { color: #fca5a5 !important; border-color: rgba(255, 255, 255, 0.25) !important; }
         .drum-pad-container .drum-pad-btn { border-color: rgba(255, 255, 255, 0.28) !important; }
@@ -433,7 +432,10 @@ function toggleDrumMute() {
 }
 
 function getDrumPadPosStorageKey() {
-    return `drum-pad-position-${getDrumUid()}`;
+    const isMobileLandscape = document.body && document.body.classList.contains('is-mobile-landscape');
+    return isMobileLandscape
+        ? `drum-pad-position-${getDrumUid()}-landscape`
+        : `drum-pad-position-${getDrumUid()}`;
 }
 
 function applyCustomPosStyle(el, left, top) {
@@ -460,15 +462,18 @@ function clampAndApplyDrumPadPosition(left, top, save = false) {
     const container = document.getElementById('drumPadContainer');
     const restoreBtn = document.getElementById('drumRestoreBtn');
     const activeEl = (container && !container.classList.contains('hidden')) ? container : restoreBtn;
-    const parent = activeEl ? activeEl.parentElement : null;
-    if (!activeEl || !parent) return;
-    const parentRect = parent.getBoundingClientRect();
+    if (!activeEl) return;
+    const isFixed = window.getComputedStyle(activeEl).position === 'fixed';
+    const parent = activeEl.parentElement;
+    if (!isFixed && !parent) return;
+    const boundsWidth = isFixed ? window.innerWidth : parent.getBoundingClientRect().width;
+    const boundsHeight = isFixed ? window.innerHeight : parent.getBoundingClientRect().height;
     const rect = activeEl.getBoundingClientRect();
-    if (parentRect.width === 0 || parentRect.height === 0 || rect.width === 0 || rect.height === 0) return;
+    if (boundsWidth === 0 || boundsHeight === 0 || rect.width === 0 || rect.height === 0) return;
 
     const pad = 4;
-    const maxLeft = Math.max(pad, parentRect.width - rect.width - pad);
-    const maxTop = Math.max(pad, parentRect.height - rect.height - pad);
+    const maxLeft = Math.max(pad, boundsWidth - rect.width - pad);
+    const maxTop = Math.max(pad, boundsHeight - rect.height - pad);
     const clampedLeft = Math.round(Math.min(Math.max(left, pad), maxLeft));
     const clampedTop = Math.round(Math.min(Math.max(top, pad), maxTop));
 
@@ -490,10 +495,18 @@ function restoreDrumPadPosition() {
     if (!anyVisible) return;
     try {
         const raw = localStorage.getItem(getDrumPadPosStorageKey());
-        if (!raw) return;
+        if (!raw) {
+            // No saved position for this orientation: keep cleanly docked at default bottom-center
+            clearCustomPosStyle(container);
+            clearCustomPosStyle(restoreBtn);
+            return;
+        }
         const pos = JSON.parse(raw);
         if (pos && Number.isFinite(pos.left) && Number.isFinite(pos.top)) {
             clampAndApplyDrumPadPosition(pos.left, pos.top, false);
+        } else {
+            clearCustomPosStyle(container);
+            clearCustomPosStyle(restoreBtn);
         }
     } catch (err) {}
 }
@@ -896,6 +909,12 @@ function updateDrumPadVisibility() {
     }
     if (clearBtn) {
         clearBtn.classList.toggle('hidden', !drumBeatFeatureEnabled || drumBeats.length === 0);
+    }
+    const pureDrumPadBtn = document.getElementById('pureDrumPadBtn');
+    if (pureDrumPadBtn) {
+        pureDrumPadBtn.classList.toggle('active', drumBeatFeatureEnabled);
+        pureDrumPadBtn.setAttribute('aria-pressed', drumBeatFeatureEnabled ? 'true' : 'false');
+        pureDrumPadBtn.title = drumBeatFeatureEnabled ? 'Hide Drum Pad' : 'Show Drum Pad';
     }
     updateDrumLoopButtonState();
     updateDrumMuteUI();
@@ -1448,7 +1467,10 @@ window.addEventListener('message', (event) => {
             // Apply default audio setting from Profile (v3.313)
             const profileAudioDefault = localStorage.getItem(`feature-timeline-audio-enabled-${currentUid}`);
             audioEnabled = profileAudioDefault !== null ? (profileAudioDefault === 'true') : false; // Default to OFF if no setting
-            syncPureTimelineButtons(); // Update UI buttons
+            syncPureTimelineButtons();
+            if (drumBeatFeatureEnabled && typeof restoreDrumPadPosition === 'function') {
+                restoreDrumPadPosition();
+            } // Update UI buttons
             if (audioToggleBtn) audioToggleBtn.classList.toggle('active', audioEnabled);
         }
         updateDrumPadVisibility();
@@ -1813,17 +1835,25 @@ document.addEventListener('DOMContentLoaded', () => {
         let drumDragOffsetX = 0;
         let drumDragOffsetY = 0;
 
+        const getDrumDragOrigin = () => {
+            const isFixed = window.getComputedStyle(drumPadContainer).position === 'fixed';
+            if (isFixed) return { left: 0, top: 0 };
+            const parent = drumPadContainer.parentElement;
+            if (!parent) return null;
+            const r = parent.getBoundingClientRect();
+            return { left: r.left, top: r.top };
+        };
+
         const startDrumPadDrag = (e) => {
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
             // Do not hijack button clicks (Kick, Snare, Mute, Clear)
             if (e.target.closest('button')) return;
-            const parent = drumPadContainer.parentElement;
-            if (!parent) return;
+            const origin = getDrumDragOrigin();
+            if (!origin) return;
 
             e.preventDefault();
             e.stopPropagation();
 
-            const parentRect = parent.getBoundingClientRect();
             const rect = drumPadContainer.getBoundingClientRect();
             isDraggingDrumPad = true;
             drumDragPointerId = e.pointerId;
@@ -1831,7 +1861,7 @@ document.addEventListener('DOMContentLoaded', () => {
             drumDragOffsetY = e.clientY - rect.top;
 
             // Lock to explicit left/top before moving so transform doesn't jump
-            clampAndApplyDrumPadPosition(rect.left - parentRect.left, rect.top - parentRect.top, false);
+            clampAndApplyDrumPadPosition(rect.left - origin.left, rect.top - origin.top, false);
             drumPadContainer.classList.add('is-dragging');
             try {
                 drumPadContainer.setPointerCapture(e.pointerId);
@@ -1840,24 +1870,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const moveDrumPadDrag = (e) => {
             if (!isDraggingDrumPad || e.pointerId !== drumDragPointerId) return;
-            const parent = drumPadContainer.parentElement;
-            if (!parent) return;
+            const origin = getDrumDragOrigin();
+            if (!origin) return;
             e.preventDefault();
-            const parentRect = parent.getBoundingClientRect();
             clampAndApplyDrumPadPosition(
-                e.clientX - parentRect.left - drumDragOffsetX,
-                e.clientY - parentRect.top - drumDragOffsetY,
+                e.clientX - origin.left - drumDragOffsetX,
+                e.clientY - origin.top - drumDragOffsetY,
                 false
             );
         };
 
         const endDrumPadDrag = (e) => {
             if (!isDraggingDrumPad || (e && e.pointerId !== drumDragPointerId)) return;
-            const parent = drumPadContainer.parentElement;
-            if (parent) {
-                const parentRect = parent.getBoundingClientRect();
+            const origin = getDrumDragOrigin();
+            if (origin) {
                 const rect = drumPadContainer.getBoundingClientRect();
-                clampAndApplyDrumPadPosition(rect.left - parentRect.left, rect.top - parentRect.top, true);
+                clampAndApplyDrumPadPosition(rect.left - origin.left, rect.top - origin.top, true);
             }
             isDraggingDrumPad = false;
             drumDragPointerId = null;
@@ -1880,15 +1908,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         window.addEventListener('resize', () => {
-            if (drumPadContainer.classList.contains('is-custom-pos')) {
-                restoreDrumPadPosition();
-            }
+            if (drumBeatFeatureEnabled) restoreDrumPadPosition();
         });
         window.addEventListener('orientationchange', () => {
             setTimeout(() => {
-                if (drumPadContainer.classList.contains('is-custom-pos')) {
-                    restoreDrumPadPosition();
-                }
+                if (drumBeatFeatureEnabled) restoreDrumPadPosition();
             }, 120);
         });
     }
@@ -2146,28 +2170,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const textModeBtn = document.getElementById('textModeBtn');
     if (textModeBtn) textModeBtn.addEventListener('click', toggleTextMode);
 
-    const stampLyricBtn = document.getElementById('stampLyricBtn');
-    if (stampLyricBtn) {
-        let handledOnPointerDown = false;
-        stampLyricBtn.addEventListener('pointerdown', (e) => {
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
-            const queue = getUntimedLyricQueue();
-            if (queue.untimedCount > 0 || (isLyricEditMode && lyricEditFocusIndex !== null)) {
-                e.stopPropagation();
-                if (e.cancelable) e.preventDefault();
-                handledOnPointerDown = true;
-                handleStampCurrentLyricLine(e);
-            }
-        });
-        stampLyricBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (handledOnPointerDown) {
-                handledOnPointerDown = false;
-                return;
-            }
-            handleStampCurrentLyricLine(e);
-        });
-    }
 
     const closeTextModeBtn = document.getElementById('closeTextModeBtn');
     if (typeof initLyricEditModeControls === 'function') initLyricEditModeControls();
@@ -2895,6 +2897,11 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('pureMenuAudioBtn')?.addEventListener('click', () => {
                 if (typeof toggleAudio === 'function') toggleAudio();
                 pureMenuMenu.classList.add('hidden');
+            });
+
+            document.getElementById('pureDrumPadBtn')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (typeof toggleDrumPadFeature === 'function') toggleDrumPadFeature();
             });
 
             document.getElementById('pureMenuKeyboardBtn')?.addEventListener('click', (e) => {
@@ -3725,6 +3732,13 @@ function syncPureTimelineButtons() {
     if (pureLyricsBtn) {
         pureLyricsBtn.classList.toggle('active', lyricsEnabled);
     }
+    const pureDrumPadBtn = document.getElementById('pureDrumPadBtn');
+    if (pureDrumPadBtn) {
+        const drumOn = isDrumBeatFeatureEnabled();
+        pureDrumPadBtn.classList.toggle('active', drumOn);
+        pureDrumPadBtn.setAttribute('aria-pressed', drumOn ? 'true' : 'false');
+        pureDrumPadBtn.title = drumOn ? 'Hide Drum Pad' : 'Show Drum Pad';
+    }
     
     document.querySelectorAll('#pureZoomInDisplay, #pureZoomOutDisplay').forEach(el => {
         el.innerText = `${Math.round(PIXELS_PER_SECOND)}%`;
@@ -4102,6 +4116,9 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
 // Block double-tap to zoom
 let lastTouchEnd = 0;
 document.addEventListener('touchend', (e) => {
+    if (e.target && e.target.closest('#lyricsHUD button, .lyric-edit-nav-btn, #lyricsHUD .lyric-edit-row')) {
+        return;
+    }
     const now = (new Date()).getTime();
     if (now - lastTouchEnd <= 300) {
         e.preventDefault();
@@ -5899,27 +5916,16 @@ function getUntimedLyricQueue() {
 }
 
 function updateStampLyricBtnUI() {
-    const btn = document.getElementById('stampLyricBtn');
     const editBtn = document.getElementById('lyricEditModeBtn');
     const queue = getUntimedLyricQueue();
     if (editBtn) {
         editBtn.classList.toggle('hidden', queue.totalCount === 0);
         editBtn.classList.toggle('active', isLyricEditMode && queue.totalCount > 0);
     }
-    if (!btn) return;
-    if (queue.totalCount === 0) {
-        btn.classList.add('hidden');
-        btn.classList.remove('ready-to-stamp');
-        return;
-    }
-    btn.classList.remove('hidden');
-    if (queue.untimedCount > 0) {
-        const currentNum = (queue.totalCount - queue.untimedCount) + 1;
-        btn.classList.add('ready-to-stamp');
-        btn.title = `Timestamp current lyric line (${currentNum}/${queue.totalCount}) — click when line is sung`;
-    } else {
-        btn.classList.remove('ready-to-stamp');
-        btn.title = 'All lyric lines timestamped (click to re-timestamp from line 1)';
+    const resetAllBtn = document.getElementById('resetAllLyricStampsBtn');
+    if (resetAllBtn) {
+        const hasAnyTimed = queue.totalCount > queue.untimedCount;
+        resetAllBtn.disabled = !hasAnyTimed;
     }
 }
 
@@ -5950,7 +5956,7 @@ function getCurrentTimelinePlaybackTime() {
     return Math.max(0, pauseTime || 0);
 }
 
-function handleStampCurrentLyricLine(e) {
+function handleResetAllLyricTimestamps(e) {
     if (e) {
         e.stopPropagation();
         if (e.cancelable) e.preventDefault();
@@ -5959,112 +5965,53 @@ function handleStampCurrentLyricLine(e) {
     const lyricOnly = lyricDocumentLines.filter(l => l.type === 'lyric');
     if (lyricOnly.length === 0) return;
 
-    const firstUntimed = lyricOnly.find(l => !l.timed);
-
-    // In Lyric Edit Mode with a specific line focused, stamp/re-stamp that exact line
-    if (isLyricEditMode && lyricEditFocusIndex !== null && lyricEditFocusIndex >= 0 && lyricEditFocusIndex < lyricOnly.length) {
-        stampLyricEntryAtCurrentTime(lyricEditFocusIndex);
-        return;
-    }
-
-    // If all lyric lines are already timestamped, ask confirmation before resetting from line 1
-    if (!firstUntimed) {
-        const resetAndStartStamping = () => {
-            lyricDocumentLines.forEach(entry => {
-                if (entry.type === 'lyric') {
-                    entry.timed = false;
-                    entry.rawTime = null;
-                    delete entry.originalRaw;
-                }
-            });
-            currentLyricOffset = 0;
-            originalLyricOffset = 0;
-            isStampingUntimedLyrics = true;
-            rebuildParsedLyricsFromDocument();
-            markers = markers.filter(m => m.type !== 'lyrics-sync');
-            if (syncFirstLyricBtn) syncFirstLyricBtn.classList.add('hidden');
-            renderStaticElements();
-            updateLoop();
-
-            const serialized = serializeLyricDocument();
-            window.parent.postMessage({
-                type: 'saveFullLyrics',
-                fullLyrics: serialized,
-                lyricOffset: 0
-            }, '*');
-        };
-
-        if (window.confirmationModal && typeof window.confirmationModal.show === 'function') {
-            window.confirmationModal.show(
-                'Re-timestamp Lyrics',
-                'All lyric lines already have timestamps. Clear existing timestamps and re-timestamp line-by-line from the first line?',
-                resetAndStartStamping,
-                null,
-                'Start from Line 1',
-                'Cancel',
-                'primary'
-            );
-        } else if (confirm('All lyric lines already have timestamps. Clear existing timestamps and start from line 1?')) {
-            resetAndStartStamping();
-        }
-        return;
-    }
-
-    const playbackTime = getCurrentTimelinePlaybackTime();
-    const hadAnyTimedBefore = lyricOnly.some(l => l.timed);
-    if (!hadAnyTimedBefore) {
+    const resetAndStartStamping = () => {
+        lyricDocumentLines.forEach(entry => {
+            if (entry.type === 'lyric') {
+                entry.timed = false;
+                entry.rawTime = null;
+                delete entry.originalRaw;
+            }
+        });
+        lastStampedLyricHistory = [];
         currentLyricOffset = 0;
         originalLyricOffset = 0;
-    }
-    const rawStampTime = Math.max(0, playbackTime - (currentLyricOffset || 0));
-
-    lastStampedLyricHistory.push({
-        entry: firstUntimed,
-        prevTimed: !!firstUntimed.timed,
-        prevRawTime: firstUntimed.rawTime,
-        prevOriginalRaw: firstUntimed.originalRaw
-    });
-    firstUntimed.timed = true;
-    firstUntimed.rawTime = rawStampTime;
-    delete firstUntimed.originalRaw;
-
-    const btn = document.getElementById('stampLyricBtn');
-    if (btn) {
-        btn.classList.add('stamped-flash');
-        setTimeout(() => btn.classList.remove('stamped-flash'), 180);
-    }
-
-    const remainingUntimed = lyricOnly.filter(l => !l.timed).length;
-    isStampingUntimedLyrics = remainingUntimed > 0;
-
-    rebuildParsedLyricsFromDocument();
-    if (isLyricEditMode) renderLyricLineMarkers();
-
-    if (!hadAnyTimedBefore && parsedLyrics.length > 0) {
-        if (syncFirstLyricBtn) syncFirstLyricBtn.classList.remove('hidden');
+        isStampingUntimedLyrics = true;
+        lyricEditFocusIndex = 0;
+        rebuildParsedLyricsFromDocument();
         markers = markers.filter(m => m.type !== 'lyrics-sync');
-        markers.push({
-            time: parsedLyrics[0].time,
-            label: 'First Lyric',
-            type: 'lyrics-sync'
-        });
+        if (syncFirstLyricBtn) syncFirstLyricBtn.classList.add('hidden');
+        renderLyricLineMarkers();
         renderStaticElements();
-    }
+        if (isLyricEditMode) {
+            updateLyricEditHUD(getCurrentTimelinePlaybackTime());
+        }
+        updateLoop();
 
-    updateLoop();
-    if (isTextMode && typeof generateTextModeContent === 'function') {
-        generateTextModeContent();
-    }
+        const serialized = serializeLyricDocument();
+        window.parent.postMessage({
+            type: 'saveFullLyrics',
+            fullLyrics: serialized,
+            lyricOffset: 0
+        }, '*');
 
-    const updatedFullLyrics = serializeLyricDocument();
-    window.parent.postMessage({
-        type: 'saveFullLyrics',
-        fullLyrics: updatedFullLyrics,
-        lyricOffset: currentLyricOffset || 0
-    }, '*');
+        if (typeof showChordZoomToast === 'function') {
+            showChordZoomToast('All lyric timestamps cleared — ready from line 1');
+        }
+    };
 
-    if (remainingUntimed === 0 && typeof showChordZoomToast === 'function') {
-        showChordZoomToast(`✅ All ${lyricOnly.length} lyric lines timestamped & saved!`);
+    if (window.confirmationModal && typeof window.confirmationModal.show === 'function') {
+        window.confirmationModal.show(
+            'Re-timestamp Lyrics',
+            'Clear all existing lyric timestamps and re-timestamp line-by-line from the first line?',
+            resetAndStartStamping,
+            null,
+            'Start from Line 1',
+            'Cancel',
+            'primary'
+        );
+    } else if (confirm('Clear all existing lyric timestamps and start from line 1?')) {
+        resetAndStartStamping();
     }
 }
 
@@ -6191,7 +6138,7 @@ function stampLyricEntryAtCurrentTime(lyricIdx, flashEl = null) {
         }
     }
 
-    flashElement(flashEl || document.getElementById('stampLyricBtn'));
+    if (flashEl) flashElement(flashEl);
 
     rebuildParsedLyricsFromDocument();
     syncFirstLyricMarkerFromParsed(false);
@@ -6540,9 +6487,13 @@ function updateLyricEditHUD(playbackTime) {
     if (nextNavBtn) nextNavBtn.disabled = curIdx < 0 || curIdx >= lyricOnly.length - 1;
 
     const undoBtn = document.getElementById('undoStampLyricBtn');
+    const hasAnyTimed = lyricOnly.some(l => l.timed);
     if (undoBtn) {
-        const hasAnyTimed = lyricOnly.some(l => l.timed);
         undoBtn.disabled = !hasAnyTimed && lastStampedLyricHistory.length === 0;
+    }
+    const resetAllBtn = document.getElementById('resetAllLyricStampsBtn');
+    if (resetAllBtn) {
+        resetAllBtn.disabled = !hasAnyTimed;
     }
 
     updateLyricLineMarkerHighlights(prev2Idx, prevIdx, curIdx, nextIdx, next2Idx);
@@ -6695,12 +6646,14 @@ function toggleLyricEditMode(forceState) {
     document.body.classList.toggle('lyric-edit-mode', isLyricEditMode);
 
     const editBtn = document.getElementById('lyricEditModeBtn');
+    const closeBtn = document.getElementById('lyricEditCloseBtn');
     const undoBtn = document.getElementById('undoStampLyricBtn');
     const badge = document.getElementById('lyricEditStatusBadge');
     const linesContainer = document.getElementById('lyricEditLinesContainer');
     const manualBar = document.getElementById('lyricEditManualBar');
 
     if (editBtn) editBtn.classList.toggle('active', isLyricEditMode);
+    if (closeBtn) closeBtn.classList.toggle('hidden', !isLyricEditMode);
     if (undoBtn) undoBtn.classList.toggle('hidden', !isLyricEditMode);
     if (badge) badge.classList.toggle('hidden', !isLyricEditMode);
     if (linesContainer) linesContainer.classList.toggle('hidden', !isLyricEditMode);
@@ -6724,12 +6677,30 @@ function initLyricEditModeControls() {
         });
     }
 
+    const closeBtn = document.getElementById('lyricEditCloseBtn');
+    if (closeBtn && !closeBtn.dataset.lyricEditBound) {
+        closeBtn.dataset.lyricEditBound = '1';
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLyricEditMode(false);
+        });
+    }
+
     const undoBtn = document.getElementById('undoStampLyricBtn');
     if (undoBtn && !undoBtn.dataset.lyricEditBound) {
         undoBtn.dataset.lyricEditBound = '1';
         undoBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             handleUndoLastLyricStamp();
+        });
+    }
+
+    const resetAllBtn = document.getElementById('resetAllLyricStampsBtn');
+    if (resetAllBtn && !resetAllBtn.dataset.lyricEditBound) {
+        resetAllBtn.dataset.lyricEditBound = '1';
+        resetAllBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleResetAllLyricTimestamps(e);
         });
     }
 
@@ -9777,10 +9748,11 @@ function copySelectedMapChordsToBlock(blockIdx) {
 
     const doCopy = (mode = 'overwrite', customTitle = null) => {
         const finalTitle = (customTitle !== null && customTitle.trim()) ? customTitle.trim() : block.title;
-        const existingRaw = Array.isArray(block.chords) ? block.chords.join(' ') : '';
+        const existingRaw = Array.isArray(block.chords) ? block.chords.join(' ').trim() : '';
+        const newRaw = (data.textToSave || '').trim();
         const finalText = (mode === 'append' && existingRaw)
-            ? `${existingRaw} ${data.textToSave}`
-            : data.textToSave;
+            ? `${existingRaw}${existingRaw.endsWith('|') || newRaw.startsWith('|') ? ' ' : ' | '}${newRaw}`
+            : newRaw;
 
         // 1. Post to parent (SongDetailModal) to persist in database & sync modal inputs
         if (window.parent && typeof window.parent.postMessage === 'function') {
@@ -9848,7 +9820,7 @@ function copySelectedMapChordsToBlock(blockIdx) {
             };
 
             window.confirmationModal.show(
-                'Update Pattern Chords',
+                'Update Chord Block',
                 messageHtml,
                 () => doCopy('overwrite', getRenamedTitle()),
                 null,
@@ -12643,6 +12615,10 @@ function initDraggableLyricsHUD() {
         }
         if (alignBtn) {
             alignBtn.style.left = mobile ? '6px' : '46px';
+        }
+        const undoBtn = document.getElementById('undoStampLyricBtn');
+        if (undoBtn) {
+            undoBtn.style.left = mobile ? '44px' : '86px';
         }
         hud.classList.toggle('left-aligned', isLeft);
         if (isLeft) {

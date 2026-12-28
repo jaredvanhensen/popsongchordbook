@@ -309,6 +309,35 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.457</span>
+                    <span class="version-date">December 28, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Lyrics HUD &amp; Lyric Edit Mode:</strong>
+                            <ul>
+                                <li>Removed the stopwatch <em>Re-timestamp Lyrics</em> button from the normal Lyrics HUD and moved a compact <strong>Reset all timestamps</strong> button into the Lyric Edit Mode manual bar (with the same confirmation dialog).</li>
+                                <li>Fixed dark top icon colors in Lyric Edit Mode on mobile/portrait views, neutralized the Undo button color to match the other icons, and replaced the Classic Chord Sheet button with a Close <strong>×</strong> button while in edit mode.</li>
+                                <li>Fixed rapid consecutive taps on the <strong>‹</strong> / <strong>›</strong> navigation buttons being blocked by the global double-tap <code>touchend</code> handler.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Song Map — Update Chord Block Modal:</strong>
+                            <ul>
+                                <li>Renamed <em>Update Pattern Chords</em> to <strong>Update Chord Block</strong>, inserted a <code> | </code> divider when appending chords, and widened the modal/footer layout so the <strong>CANCEL</strong> button is no longer clipped.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Mobile Landscape (TIMELINE PLAY MODE):</strong>
+                            <ul>
+                                <li>Fixed the Drum HUD clipping below the screen on rotation by switching it to <code>position: fixed</code> at bottom-center with separate saved positions per orientation.</li>
+                                <li>Added a <strong>Drum Pad</strong> (🥁) toggle button directly to the TIMELINE PLAY MODE toolbar.</li>
+                                <li>Shrank the top-right Minimize/Close buttons on mobile landscape and shifted the <code>KEY:</code> display left so they no longer overlap.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.456</span>
                     <span class="version-date">December 27, 2026</span>
                 </div>

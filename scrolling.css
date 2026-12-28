@@ -1908,8 +1908,18 @@ body.dual-instrument-active .drum-restore-btn:not(.is-custom-pos) {
     }
 }
 
-body.is-mobile-landscape .drum-pad-container:not(.is-custom-pos) {
-    bottom: 12px;
+body.is-mobile-landscape .drum-pad-container,
+body.is-mobile-landscape .drum-restore-btn {
+    position: fixed !important;
+}
+
+body.is-mobile-landscape .drum-pad-container:not(.is-custom-pos),
+body.is-mobile-landscape .drum-restore-btn:not(.is-custom-pos) {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    left: 50% !important;
+    top: auto !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
 }
 
 .drum-pad-container.is-recording,
@@ -3679,8 +3689,8 @@ body:not(.edit-mode-active) .chord-toolbar-group.empty-group {
 .confirmation-modal {
     background: white;
     border-radius: 20px;
-    width: 90%;
-    max-width: 400px;
+    width: 92%;
+    max-width: 440px;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     border: 1px solid rgba(255, 255, 255, 0.3);
     overflow: hidden;
@@ -3720,25 +3730,27 @@ body:not(.edit-mode-active) .chord-toolbar-group.empty-group {
 }
 
 .confirmation-modal .modal-footer {
-    padding: 15px 25px 25px !important;
+    padding: 14px 20px 20px !important;
     display: flex !important;
+    flex-wrap: wrap !important;
     justify-content: flex-end !important;
-    gap: 12px !important;
+    gap: 8px !important;
     background: white !important;
     border-top: none !important;
 }
 
 .confirmation-modal .btn {
-    padding: 10px 22px !important;
+    padding: 10px 16px !important;
     border-radius: 12px !important;
-    font-size: 0.95rem !important;
+    font-size: 0.88rem !important;
     font-weight: 700 !important;
     cursor: pointer;
     transition: all 0.2s ease;
     border: none !important;
     font-family: inherit;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
 }
 
 .confirmation-modal .btn-secondary {
@@ -4288,7 +4300,7 @@ body.ctrl-held .chord-item {
 
     #lyricsHUD:not(.left-aligned) .lyric-line.active {
         padding-left: 86px !important;
-        padding-right: 126px !important;
+        padding-right: 86px !important;
         box-sizing: border-box !important;
     }
 
@@ -4321,20 +4333,8 @@ body.ctrl-held .chord-item {
         color: #1d4ed8 !important;
     }
 
-    body:not(.is-mobile-landscape) .lyrics-hud .stamp-lyric-btn {
-        right: 44px;
-    }
-
-    body:not(.is-mobile-landscape) .lyrics-hud .stamp-lyric-btn.ready-to-stamp {
-        background: rgba(16, 185, 129, 0.16);
-        border-color: rgba(16, 185, 129, 0.55);
-        color: #047857 !important;
-    }
-
-    body:not(.is-mobile-landscape) .lyrics-hud .stamp-lyric-btn.ready-to-stamp:hover:not(:disabled) {
-        background: rgba(16, 185, 129, 0.28);
-        border-color: rgba(16, 185, 129, 0.8);
-        color: #065f46 !important;
+    body:not(.is-mobile-landscape) .lyrics-hud .lyric-edit-mode-btn {
+        right: 44px !important;
     }
 }
 
@@ -7646,6 +7646,7 @@ body.ctrl-held .chord-item {
     justify-content: center;
     color: #f8fafc;
     cursor: pointer;
+    touch-action: manipulation;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
     pointer-events: auto;
     z-index: 10;
@@ -7675,54 +7676,68 @@ body.ctrl-held .chord-item {
 
 #lyricsHUD:not(.left-aligned) .lyric-line.active {
     padding-left: 86px;
-    padding-right: 126px;
+    padding-right: 86px;
     box-sizing: border-box;
-}
-
-.stamp-lyric-btn {
-    right: 46px;
-}
-
-.lyrics-hud .stamp-lyric-btn.ready-to-stamp {
-    background: rgba(16, 185, 129, 0.28);
-    border-color: rgba(52, 211, 153, 0.85);
-    color: #6ee7b7;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
-}
-
-.lyrics-hud .stamp-lyric-btn.ready-to-stamp:hover:not(:disabled) {
-    background: rgba(16, 185, 129, 0.48);
-    border-color: rgba(110, 231, 183, 0.95);
-    color: #ffffff;
-}
-
-.stamp-lyric-btn.stamped-flash {
-    background: #10b981 !important;
-    border-color: #34d399 !important;
-    color: #ffffff !important;
-    transform: scale(1.16) !important;
 }
 
 /* =====================================================
    LYRIC EDIT MODE (3-Line Clickable HUD + Per-Line L Markers)
    ===================================================== */
-.lyrics-hud .lyric-edit-mode-btn.active {
-    background: rgba(245, 158, 11, 0.35);
-    border-color: rgba(251, 191, 36, 0.9);
-    color: #fef08a;
-    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+#lyricsHUD.lyric-edit-mode .floating-hud-btn,
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode .floating-hud-btn,
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode .floating-hud-btn {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    color: #f8fafc !important;
 }
 
-.lyrics-hud .undo-stamp-lyric-btn {
-    background: rgba(245, 158, 11, 0.22);
-    border-color: rgba(251, 191, 36, 0.65);
-    color: #fde68a;
+#lyricsHUD.lyric-edit-mode .floating-hud-btn:hover:not(:disabled),
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode .floating-hud-btn:hover:not(:disabled),
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode .floating-hud-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.28) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    color: #ffffff !important;
 }
 
-.lyrics-hud .undo-stamp-lyric-btn:hover:not(:disabled) {
-    background: rgba(245, 158, 11, 0.42);
-    border-color: rgba(252, 211, 77, 0.95);
-    color: #ffffff;
+#lyricsHUD.lyric-edit-mode .floating-hud-btn.active,
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode .floating-hud-btn.active,
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode .floating-hud-btn.active {
+    background: rgba(59, 130, 246, 0.42) !important;
+    border-color: rgba(96, 165, 250, 0.9) !important;
+    color: #ffffff !important;
+}
+
+#lyricsHUD.lyric-edit-mode .floating-hud-btn:disabled,
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode .floating-hud-btn:disabled,
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode .floating-hud-btn:disabled {
+    opacity: 0.38 !important;
+    cursor: default !important;
+}
+
+.lyrics-hud .lyric-edit-mode-btn.active,
+#lyricsHUD.lyric-edit-mode .lyric-edit-mode-btn.active,
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode .lyric-edit-mode-btn.active,
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode .lyric-edit-mode-btn.active {
+    background: rgba(245, 158, 11, 0.32) !important;
+    border-color: rgba(251, 191, 36, 0.95) !important;
+    color: #fef08a !important;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35) !important;
+}
+
+#lyricsHUD.lyric-edit-mode #textModeBtn {
+    display: none !important;
+}
+
+#lyricsHUD:not(.lyric-edit-mode) #lyricEditCloseBtn {
+    display: none !important;
+}
+
+#lyricsHUD.lyric-edit-mode .lyric-edit-close-btn:hover:not(:disabled),
+body:not(.is-mobile-landscape) #lyricsHUD.lyric-edit-mode .lyric-edit-close-btn:hover:not(:disabled),
+body.is-mobile-landscape #lyricsHUD.lyric-edit-mode .lyric-edit-close-btn:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.45) !important;
+    border-color: rgba(252, 165, 165, 0.9) !important;
+    color: #ffffff !important;
 }
 
 #lyricsHUD.lyric-edit-mode,
@@ -7783,6 +7798,7 @@ body.is-mobile-landscape #lyricsHUD.lyric-edit-mode {
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    touch-action: manipulation;
     padding: 0;
 }
 
@@ -7815,6 +7831,7 @@ body.is-mobile-landscape #lyricsHUD.lyric-edit-mode {
     padding: 3px 10px;
     border-radius: 8px;
     cursor: pointer;
+    touch-action: manipulation;
     pointer-events: auto;
     text-align: left;
     transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
@@ -8060,6 +8077,34 @@ body.is-mobile-landscape #lyricsHUD.lyric-edit-mode {
 
 .lyric-edit-manual-cancel-btn.hidden {
     display: none !important;
+}
+
+.lyric-edit-reset-all-btn {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(251, 146, 60, 0.55);
+    background: rgba(234, 88, 12, 0.2);
+    color: #fed7aa;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lyric-edit-reset-all-btn:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.45);
+    border-color: rgba(252, 165, 165, 0.9);
+    color: #ffffff;
+}
+
+.lyric-edit-reset-all-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
 }
 
 /* Dedicated Timeline Lane for Per-Line Draggable L Markers */

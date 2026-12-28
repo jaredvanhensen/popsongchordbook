@@ -122,7 +122,7 @@ body.is-mobile-landscape:not(.is-portrait) .pure-timeline-key-display {
     display: flex !important;
     align-items: center;
     position: absolute;
-    right: 40px;
+    right: 98px;
     top: 50%;
     transform: translateY(-50%);
     font-size: 0.85rem !important;
@@ -338,7 +338,8 @@ body.is-mobile-landscape .lyric-edit-manual-bar {
 
 body.is-mobile-landscape .lyric-edit-manual-input,
 body.is-mobile-landscape .lyric-edit-manual-btn,
-body.is-mobile-landscape .lyric-edit-manual-cancel-btn {
+body.is-mobile-landscape .lyric-edit-manual-cancel-btn,
+body.is-mobile-landscape .lyric-edit-reset-all-btn {
     height: 25px !important;
     font-size: 0.76rem !important;
 }
@@ -686,7 +687,8 @@ body.is-mobile-view:not(.is-mobile-landscape) #songMapBtn {
     body.is-portrait #pureTimelineFullModeBtn,
     body.is-portrait #pureTimelineMenuBtn,
     body.is-portrait #fullscreenToggleBtn,
-    body.is-portrait #pureIntelligentZoomBtn {
+    body.is-portrait #pureIntelligentZoomBtn,
+    body.is-portrait #pureDrumPadBtn {
         min-width: 34px !important;
         height: 34px !important;
     }
@@ -698,7 +700,8 @@ body.is-mobile-view:not(.is-mobile-landscape) #songMapBtn {
     body.is-portrait #pureTimelineFullModeBtn .icon,
     body.is-portrait #pureTimelineMenuBtn .icon,
     body.is-portrait #fullscreenToggleBtn .icon,
-    body.is-portrait #pureIntelligentZoomBtn .icon {
+    body.is-portrait #pureIntelligentZoomBtn .icon,
+    body.is-portrait #pureDrumPadBtn .icon {
         font-size: 1.15rem !important;
     }
 
@@ -820,7 +823,7 @@ body.is-mobile-view:not(.is-mobile-landscape) #songMapBtn {
     }
 
     body.is-mobile-landscape:not(.is-portrait) .pure-timeline-key-display {
-        right: 55px !important;
+        right: 118px !important;
         font-size: 1.2rem !important;
     }
 
@@ -836,7 +839,8 @@ body.is-mobile-view:not(.is-mobile-landscape) #songMapBtn {
     body.is-mobile-landscape #pureTimelineFullModeBtn,
     body.is-mobile-landscape #pureTimelineMenuBtn,
     body.is-mobile-landscape #fullscreenToggleBtn,
-    body.is-mobile-landscape #pureIntelligentZoomBtn {
+    body.is-mobile-landscape #pureIntelligentZoomBtn,
+    body.is-mobile-landscape #pureDrumPadBtn {
         height: 42px !important; 
         min-width: 42px !important;
         background: rgba(255, 255, 255, 0.2) !important;
@@ -850,7 +854,8 @@ body.is-mobile-view:not(.is-mobile-landscape) #songMapBtn {
     body.is-mobile-landscape #pureTimelineFullModeBtn .icon,
     body.is-mobile-landscape #pureTimelineMenuBtn .icon,
     body.is-mobile-landscape #fullscreenToggleBtn .icon,
-    body.is-mobile-landscape #pureIntelligentZoomBtn .icon {
+    body.is-mobile-landscape #pureIntelligentZoomBtn .icon,
+    body.is-mobile-landscape #pureDrumPadBtn .icon {
         font-size: 1.35rem !important; /* Refined icon scale */
     }
 

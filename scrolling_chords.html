@@ -22,8 +22,8 @@
     <meta name="apple-mobile-web-app-title" content="ChordBook">
     <meta name="supported-color-schemes" content="light">
     <meta name="forced-colors" content="none">
-    <link rel="stylesheet" href="scrolling.css?v=3.456">
-    <link rel="stylesheet" href="scrolling_mobile.css?v=3.446">
+    <link rel="stylesheet" href="scrolling.css?v=3.457">
+    <link rel="stylesheet" href="scrolling_mobile.css?v=3.457">
 
 </head>
 
@@ -140,6 +140,11 @@
                         <line x1="8" y1="11" x2="14" y2="11"></line>
                     </svg>
                 </span>
+            </button>
+
+            <!-- Drum Pad Toggle (Timeline Play Mode) -->
+            <button id="pureDrumPadBtn" type="button" title="Show/Hide Drum Pad" aria-label="Show/Hide Drum Pad">
+                <span class="icon">🥁</span>
             </button>
 
             <div class="pure-timeline-menu-container">
@@ -582,22 +587,20 @@
             <input id="lyricEditManualInput" type="text" class="lyric-edit-manual-input" placeholder="Type a new line, or click ✎ on a row to edit…" autocomplete="off" spellcheck="false" />
             <button id="lyricEditManualAddBtn" type="button" class="lyric-edit-manual-btn" title="Add line at the current playback time (Enter)">+ Add</button>
             <button id="lyricEditManualCancelBtn" type="button" class="lyric-edit-manual-cancel-btn hidden" title="Cancel editing (Esc)">×</button>
+            <button id="resetAllLyricStampsBtn" type="button" class="lyric-edit-reset-all-btn" title="Clear all lyric timestamps and re-timestamp from line 1" aria-label="Reset all lyric timestamps">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                </svg>
+            </button>
         </div>
-        <button id="lyricEditModeBtn" type="button" title="Lyric Edit Mode (fix previous lines &amp; drag per-line L markers)" class="lyric-edit-mode-btn floating-hud-btn hidden" style="right: 86px; padding: 0;">
+        <button id="lyricEditModeBtn" type="button" title="Lyric Edit Mode (fix previous lines &amp; drag per-line L markers)" class="lyric-edit-mode-btn floating-hud-btn hidden" style="right: 46px; padding: 0;">
             <svg viewBox="0 0 24 24" width="18" height="18" style="width: 18px; height: 18px;" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 20h9"></path>
                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
             </svg>
         </button>
-        <button id="stampLyricBtn" title="Timestamp current lyric line" class="stamp-lyric-btn floating-hud-btn" style="padding: 0;">
-            <svg viewBox="0 0 24 24" width="21" height="21" style="width: 21px; height: 21px;" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="13" r="8"></circle>
-                <polyline points="12 9 12 13 14.5 14.5"></polyline>
-                <line x1="10" y1="2" x2="14" y2="2"></line>
-                <line x1="12" y1="2" x2="12" y2="5"></line>
-                <line x1="19" y1="6" x2="20.5" y2="4.5"></line>
-            </svg>
-        </button>
+        <button id="lyricEditCloseBtn" type="button" title="Close Lyric Edit Mode" aria-label="Close Lyric Edit Mode" class="lyric-edit-close-btn floating-hud-btn hidden" style="right: 6px; font-size: 20px; line-height: 1;">×</button>
         <button id="textModeBtn" title="Classic Chord Sheet Mode" class="text-mode-btn floating-hud-btn" style="font-size: 18px;">
             🎼
         </button>
@@ -1151,7 +1154,7 @@
             <script src="js/data/UkuleleChordDatabase.js?v=3.445" defer></script>
             <script src="js/ui/ChordFinderModal.js?v=3.445" defer></script>
             <script src="js/ui/ChordProgressionEditor.js?v=3.445" defer></script>
-            <script src="js/scrolling_chords.js?v=3.456" defer></script>
+            <script src="js/scrolling_chords.js?v=3.457" defer></script>
 </body>
 </html>
 
