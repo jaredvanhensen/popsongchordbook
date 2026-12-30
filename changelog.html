@@ -309,6 +309,23 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.460</span>
+                    <span class="version-date">December 30, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Promo Video Studio — TikTok Duration &amp; MP4 Export Fix:</strong>
+                            <ul>
+                                <li>Preferred native <code>video/mp4</code> export when supported by the browser for direct TikTok, Reels, and YouTube Shorts compatibility.</li>
+                                <li>Added automatic EBML <code>Info → Duration</code> header patching (<code>fixWebmDuration</code>) for <code>.webm</code> exports so platforms like TikTok no longer misread short videos as longer than 60 minutes.</li>
+                                <li>Updated the export completion banner to show the exact exported duration, size, and format.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.459</span>
                     <span class="version-date">December 30, 2026</span>
                 </div>

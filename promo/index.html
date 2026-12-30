@@ -1045,6 +1045,8 @@
         let mediaRecorder = null;
         let recordedChunks = [];
         let isExporting = false;
+        let exportStartedAt = 0;
+        let exportDurationMs = 0;
         let audioCtx = null;
         let audioSourceNode = null;
         let audioGainNode = null;
@@ -1952,6 +1954,190 @@
             updateUI();
         }
 
+        // Writes the exact EBML Info -> Duration header into MediaRecorder .webm output
+        // (Chrome/Edge omit Duration when streaming live, which makes platforms like TikTok
+        // misread short clips as > 60 minutes).
+        function readEbmlId(bytes, pos) {
+            if (pos >= bytes.length) return null;
+            const first = bytes[pos];
+            if (first === 0) return null;
+            let len = 1;
+            let mask = 0x80;
+            while (len <= 4 && (first & mask) === 0) {
+                len++;
+                mask >>= 1;
+            }
+            if (len > 4 || pos + len > bytes.length) return null;
+            let id = 0;
+            for (let i = 0; i < len; i++) id = id * 256 + bytes[pos + i];
+            return { id, len };
+        }
+
+        function readEbmlVint(bytes, pos) {
+            if (pos >= bytes.length) return null;
+            const first = bytes[pos];
+            if (first === 0) return null;
+            let len = 1;
+            let mask = 0x80;
+            while (len <= 8 && (first & mask) === 0) {
+                len++;
+                mask >>= 1;
+            }
+            if (len > 8 || pos + len > bytes.length) return null;
+            let value = first & (mask - 1);
+            let isUnknown = value === (mask - 1);
+            for (let i = 1; i < len; i++) {
+                const b = bytes[pos + i];
+                value = value * 256 + b;
+                if (b !== 0xFF) isUnknown = false;
+            }
+            return { value, len, isUnknown };
+        }
+
+        function encodeEbmlVint(value, fixedLen = null) {
+            let len = fixedLen || 1;
+            if (!fixedLen) {
+                while (len < 8 && value >= Math.pow(2, 7 * len) - 1) len++;
+            }
+            const out = new Uint8Array(len);
+            let rem = value;
+            for (let i = len - 1; i >= 0; i--) {
+                out[i] = rem % 256;
+                rem = Math.floor(rem / 256);
+            }
+            out[0] |= 1 << (8 - len);
+            return out;
+        }
+
+        async function fixWebmDuration(blob, durationMs) {
+            if (!blob || !Number.isFinite(durationMs) || durationMs <= 0) return blob;
+            try {
+                const bytes = new Uint8Array(await blob.arrayBuffer());
+                const dv = new DataView(bytes.buffer);
+
+                // 1. Locate top-level Segment (0x18538067)
+                let pos = 0;
+                let segHeaderPos = -1;
+                let segSizePos = -1;
+                let segSize = null;
+                let segDataPos = -1;
+                let segEnd = bytes.length;
+                while (pos < bytes.length) {
+                    const idInfo = readEbmlId(bytes, pos);
+                    if (!idInfo) break;
+                    const sizeInfo = readEbmlVint(bytes, pos + idInfo.len);
+                    if (!sizeInfo) break;
+                    const dataPos = pos + idInfo.len + sizeInfo.len;
+                    if (idInfo.id === 0x18538067) {
+                        segHeaderPos = pos;
+                        segSizePos = pos + idInfo.len;
+                        segSize = sizeInfo;
+                        segDataPos = dataPos;
+                        if (!sizeInfo.isUnknown) segEnd = Math.min(bytes.length, dataPos + sizeInfo.value);
+                        break;
+                    }
+                    if (sizeInfo.isUnknown) break;
+                    pos = dataPos + sizeInfo.value;
+                }
+                if (segDataPos < 0) return blob;
+
+                // 2. Locate Info (0x1549A966) inside Segment
+                pos = segDataPos;
+                let infoSizePos = -1;
+                let infoSize = null;
+                let infoDataPos = -1;
+                let infoEnd = -1;
+                while (pos < segEnd) {
+                    const idInfo = readEbmlId(bytes, pos);
+                    if (!idInfo) break;
+                    const sizeInfo = readEbmlVint(bytes, pos + idInfo.len);
+                    if (!sizeInfo) break;
+                    const dataPos = pos + idInfo.len + sizeInfo.len;
+                    if (idInfo.id === 0x1549A966) {
+                        infoSizePos = pos + idInfo.len;
+                        infoSize = sizeInfo;
+                        infoDataPos = dataPos;
+                        infoEnd = sizeInfo.isUnknown ? segEnd : Math.min(segEnd, dataPos + sizeInfo.value);
+                        break;
+                    }
+                    if (sizeInfo.isUnknown) break;
+                    pos = dataPos + sizeInfo.value;
+                }
+                if (infoDataPos < 0 || !infoSize || infoSize.isUnknown) return blob;
+
+                // 3. Read TimestampScale (default 1,000,000 ns = 1 ms) and check existing Duration (0x4489)
+                let timestampScale = 1000000;
+                let durDataPos = -1;
+                let durSize = 0;
+                pos = infoDataPos;
+                while (pos < infoEnd) {
+                    const idInfo = readEbmlId(bytes, pos);
+                    if (!idInfo) break;
+                    const sizeInfo = readEbmlVint(bytes, pos + idInfo.len);
+                    if (!sizeInfo) break;
+                    const dataPos = pos + idInfo.len + sizeInfo.len;
+                    if (idInfo.id === 0x2AD7B1 && sizeInfo.value > 0 && sizeInfo.value <= 8) {
+                        let scale = 0;
+                        for (let i = 0; i < sizeInfo.value; i++) scale = scale * 256 + bytes[dataPos + i];
+                        if (scale > 0) timestampScale = scale;
+                    } else if (idInfo.id === 0x4489) {
+                        durDataPos = dataPos;
+                        durSize = sizeInfo.value;
+                    }
+                    if (sizeInfo.isUnknown) break;
+                    pos = dataPos + sizeInfo.value;
+                }
+
+                const scaledDuration = (durationMs * 1000000) / timestampScale;
+
+                // 4a. Existing Duration element — patch float value in place
+                if (durDataPos >= 0 && (durSize === 4 || durSize === 8)) {
+                    if (durSize === 8) dv.setFloat64(durDataPos, scaledDuration, false);
+                    else dv.setFloat32(durDataPos, scaledDuration, false);
+                    return new Blob([bytes], { type: blob.type || 'video/webm' });
+                }
+
+                // 4b. No Duration element yet — insert 11-byte Float64 Duration element into Info
+                const durElem = new Uint8Array(11);
+                durElem[0] = 0x44;
+                durElem[1] = 0x89;
+                durElem[2] = 0x88; // VINT size = 8 bytes
+                new DataView(durElem.buffer).setFloat64(3, scaledDuration, false);
+
+                const newInfoBodyLen = infoSize.value + durElem.length;
+                const keepInfoLen = newInfoBodyLen < Math.pow(2, 7 * infoSize.len) - 1 ? infoSize.len : null;
+                const newInfoSizeBytes = encodeEbmlVint(newInfoBodyLen, keepInfoLen);
+                const totalDelta = (newInfoSizeBytes.length - infoSize.len) + durElem.length;
+
+                let prefix;
+                if (!segSize.isUnknown && segHeaderPos >= 0) {
+                    const newSegBodyLen = segSize.value + totalDelta;
+                    const keepSegLen = newSegBodyLen < Math.pow(2, 7 * segSize.len) - 1 ? segSize.len : null;
+                    const newSegSizeBytes = encodeEbmlVint(newSegBodyLen, keepSegLen);
+                    prefix = new Uint8Array(segSizePos + newSegSizeBytes.length + (infoSizePos - segDataPos) + newInfoSizeBytes.length);
+                    let w = 0;
+                    prefix.set(bytes.subarray(0, segSizePos), w); w += segSizePos;
+                    prefix.set(newSegSizeBytes, w); w += newSegSizeBytes.length;
+                    prefix.set(bytes.subarray(segDataPos, infoSizePos), w); w += infoSizePos - segDataPos;
+                    prefix.set(newInfoSizeBytes, w);
+                } else {
+                    prefix = new Uint8Array(infoSizePos + newInfoSizeBytes.length);
+                    prefix.set(bytes.subarray(0, infoSizePos), 0);
+                    prefix.set(newInfoSizeBytes, infoSizePos);
+                }
+
+                return new Blob([
+                    prefix,
+                    bytes.subarray(infoDataPos, infoEnd),
+                    durElem,
+                    bytes.subarray(infoEnd)
+                ], { type: blob.type || 'video/webm' });
+            } catch (err) {
+                console.warn('Could not patch WebM duration header:', err);
+                return blob;
+            }
+        }
+
         async function startExport() {
             if (isExporting) return;
             if (location.protocol === 'file:') {
@@ -1991,13 +2177,27 @@
                 }
             }
 
-            const mimeOptions = [
-                'video/webm;codecs=vp9,opus',
-                'video/webm;codecs=vp8,opus',
-                'video/webm;codecs=vp9',
-                'video/webm'
-            ];
+            const hasAudioTrack = combinedStream.getAudioTracks().length > 0;
+            const mimeOptions = hasAudioTrack
+                ? [
+                    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/mp4',
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm;codecs=vp8,opus',
+                    'video/webm'
+                ]
+                : [
+                    'video/mp4;codecs=avc1.42E01E',
+                    'video/mp4;codecs=avc1',
+                    'video/mp4',
+                    'video/webm;codecs=vp9',
+                    'video/webm;codecs=vp8',
+                    'video/webm'
+                ];
             const mimeType = mimeOptions.find(m => MediaRecorder.isTypeSupported(m)) || '';
+            const isMp4 = mimeType.startsWith('video/mp4');
+            const ext = isMp4 ? 'mp4' : 'webm';
             recordedChunks = [];
 
             try {
@@ -2013,25 +2213,34 @@
             mediaRecorder.ondataavailable = (ev) => {
                 if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
             };
-            mediaRecorder.onstop = () => {
-                const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
-                const url = URL.createObjectURL(blob);
+            mediaRecorder.onstop = async () => {
+                const rawBlob = new Blob(recordedChunks, { type: mimeType || (isMp4 ? 'video/mp4' : 'video/webm') });
+                const durationMs = exportDurationMs > 0
+                    ? exportDurationMs
+                    : Math.max(100, Math.round(elapsed * 1000));
+                const finalBlob = isMp4 ? rawBlob : await fixWebmDuration(rawBlob, durationMs);
+                const url = URL.createObjectURL(finalBlob);
                 const a = document.createElement('a');
                 a.href = url;
                 const preset = PRESETS[currentPresetKey];
-                a.download = `PopSongChordBook-${preset.label}-${preset.width}x${preset.height}.webm`;
+                a.download = `PopSongChordBook-${preset.label}-${preset.width}x${preset.height}.${ext}`;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 5000);
-                statusNote.innerHTML = `✅ Export complete! Downloaded <strong>${a.download}</strong> (${(blob.size / (1024 * 1024)).toFixed(1)} MB). Upload directly to YouTube, or drop into CapCut / Canva for MP4 + trending audio.`;
+                const durLabel = (durationMs / 1000).toFixed(1).replace(/\.0$/, '');
+                statusNote.innerHTML = isMp4
+                    ? `✅ Export complete! Downloaded <strong>${a.download}</strong> (${durLabel}s • ${(finalBlob.size / (1024 * 1024)).toFixed(1)} MB, MP4). Ready to upload directly to TikTok, Reels &amp; YouTube!`
+                    : `✅ Export complete! Downloaded <strong>${a.download}</strong> (${durLabel}s • ${(finalBlob.size / (1024 * 1024)).toFixed(1)} MB, WebM with fixed duration header). Upload directly to YouTube, or convert to MP4 in CapCut / Canva for best TikTok compatibility.`;
             };
 
             isExporting = true;
+            exportDurationMs = 0;
+            exportStartedAt = performance.now();
             document.getElementById('recordBanner').classList.add('active');
             document.getElementById('exportBtn').style.display = 'none';
             document.getElementById('stopExportBtn').style.display = 'inline-flex';
-            statusNote.innerHTML = '⏺ Recording real-time at full native HD resolution… keep this tab visible until it finishes!';
+            statusNote.innerHTML = `⏺ Recording real-time at full native HD resolution (${ext.toUpperCase()})… keep this tab visible until it finishes!`;
 
             mediaRecorder.start(250);
             startPlayback();
@@ -2040,6 +2249,7 @@
         function stopExport() {
             if (!isExporting) return;
             isExporting = false;
+            exportDurationMs = Math.max(100, Math.round(performance.now() - exportStartedAt));
             pausePlayback();
             document.getElementById('recordBanner').classList.remove('active');
             document.getElementById('exportBtn').style.display = 'inline-flex';
