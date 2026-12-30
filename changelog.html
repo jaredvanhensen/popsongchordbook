@@ -309,6 +309,23 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.461</span>
+                    <span class="version-date">December 30, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Promo Video Studio — Save Background Music &amp; Start Point:</strong>
+                            <ul>
+                                <li>Stored selected background music files in IndexedDB (<code>pscb_promo_audio_db_v1</code>) per saved design so MP3/WAV tracks persist across page reloads.</li>
+                                <li>Fixed <code>musicStartSec</code> getting reset to <code>0</code> during <code>loadedmetadata</code> and before audio duration finished loading, preserving exact start offsets (e.g. <code>0:16</code>).</li>
+                                <li>Added a <code>🎵</code> start-time indicator on saved design rows that include background audio, and cleaned up stored tracks when updating or deleting designs.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.460</span>
                     <span class="version-date">December 30, 2026</span>
                 </div>

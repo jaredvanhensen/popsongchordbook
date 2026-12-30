@@ -1052,6 +1052,10 @@
         let audioGainNode = null;
         let audioDestNode = null;
         let musicStartSec = 0;
+        let pendingMusicStartSec = null;
+        let currentMusicFile = null;
+        let currentMusicName = '';
+        let currentMusicObjectUrl = null;
         let isPreviewingAudio = false;
         let previewTimer = null;
 
@@ -1650,11 +1654,18 @@
             }
             panel.style.display = 'flex';
             const dur = Number.isFinite(bgAudio.duration) ? bgAudio.duration : 0;
-            const maxStart = Math.max(0, dur - 0.5);
-            musicStartSec = Math.max(0, Math.min(musicStartSec, maxStart));
-            slider.max = maxStart.toFixed(1);
+            if (dur > 0) {
+                const maxStart = Math.max(0, dur - 0.5);
+                musicStartSec = Math.max(0, Math.min(musicStartSec, maxStart));
+                slider.max = maxStart.toFixed(1);
+                numInput.max = maxStart.toFixed(1);
+            } else {
+                musicStartSec = Math.max(0, musicStartSec);
+                const pendingMax = Math.max(60, musicStartSec);
+                slider.max = pendingMax.toFixed(1);
+                numInput.removeAttribute('max');
+            }
             slider.value = musicStartSec.toFixed(1);
-            numInput.max = maxStart.toFixed(1);
             numInput.value = musicStartSec.toFixed(1);
             startLbl.textContent = formatTime(musicStartSec);
             const videoDur = getTotalDuration();
@@ -2379,30 +2390,47 @@
         });
 
         bgAudio.addEventListener('loadedmetadata', () => {
-            musicStartSec = 0;
+            if (pendingMusicStartSec !== null) {
+                musicStartSec = Math.max(0, pendingMusicStartSec);
+                pendingMusicStartSec = null;
+            }
             updateAudioFragmentUI();
         });
+
+        function applyMusicTrack(fileOrBlob, displayName, startSec = 0) {
+            stopAudioPreview();
+            if (currentMusicObjectUrl) {
+                try { URL.revokeObjectURL(currentMusicObjectUrl); } catch (err) {}
+                currentMusicObjectUrl = null;
+            }
+            currentMusicFile = fileOrBlob || null;
+            currentMusicName = displayName || (fileOrBlob && fileOrBlob.name) || 'Saved track';
+            const nextStart = Math.max(0, Number(startSec) || 0);
+            musicStartSec = nextStart;
+            pendingMusicStartSec = nextStart;
+            if (currentMusicFile) {
+                currentMusicObjectUrl = URL.createObjectURL(currentMusicFile);
+                bgAudio.src = currentMusicObjectUrl;
+                applyCurrentMusicVolume();
+                document.getElementById('audioName').textContent = currentMusicName.slice(0, 22);
+                document.getElementById('clearMusicBtn').style.display = 'inline-flex';
+            } else {
+                bgAudio.pause();
+                bgAudio.removeAttribute('src');
+                document.getElementById('musicInput').value = '';
+                document.getElementById('audioName').textContent = 'None';
+                document.getElementById('clearMusicBtn').style.display = 'none';
+            }
+            updateAudioFragmentUI();
+        }
 
         document.getElementById('musicInput').addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
-            stopAudioPreview();
-            musicStartSec = 0;
-            bgAudio.src = URL.createObjectURL(file);
-            applyCurrentMusicVolume();
-            document.getElementById('audioName').textContent = file.name.slice(0, 22);
-            document.getElementById('clearMusicBtn').style.display = 'inline-flex';
-            updateAudioFragmentUI();
+            applyMusicTrack(file, file.name, 0);
         });
         document.getElementById('clearMusicBtn').addEventListener('click', () => {
-            stopAudioPreview();
-            bgAudio.pause();
-            bgAudio.removeAttribute('src');
-            musicStartSec = 0;
-            document.getElementById('musicInput').value = '';
-            document.getElementById('audioName').textContent = 'None';
-            document.getElementById('clearMusicBtn').style.display = 'none';
-            updateAudioFragmentUI();
+            applyMusicTrack(null, '', 0);
         });
         document.getElementById('musicVolume').addEventListener('input', (e) => {
             document.getElementById('musicVolumeVal').textContent = `${e.target.value}%`;
@@ -2444,9 +2472,64 @@
         });
 
         const SAVED_DESIGNS_KEY = 'pscb_promo_saved_designs_v1';
+        const PROMO_AUDIO_DB_NAME = 'pscb_promo_audio_db_v1';
+        const PROMO_AUDIO_STORE = 'tracks';
         let activeDesignName = null;
         let designStatusTimer = null;
         const blobDataUrlCache = new Map();
+
+        function openPromoAudioDb() {
+            return new Promise((resolve, reject) => {
+                if (typeof indexedDB === 'undefined') {
+                    reject(new Error('IndexedDB unavailable'));
+                    return;
+                }
+                const req = indexedDB.open(PROMO_AUDIO_DB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains(PROMO_AUDIO_STORE)) {
+                        db.createObjectStore(PROMO_AUDIO_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+            });
+        }
+
+        async function saveDesignAudio(designKey, blob, fileName) {
+            const db = await openPromoAudioDb();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(PROMO_AUDIO_STORE, 'readwrite');
+                const store = tx.objectStore(PROMO_AUDIO_STORE);
+                if (blob) {
+                    store.put({ blob, name: fileName || 'track', savedAt: Date.now() }, designKey);
+                } else {
+                    store.delete(designKey);
+                }
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); reject(tx.error || new Error('Audio save failed')); };
+            });
+        }
+
+        async function loadDesignAudio(designKey) {
+            try {
+                const db = await openPromoAudioDb();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(PROMO_AUDIO_STORE, 'readonly');
+                    const req = tx.objectStore(PROMO_AUDIO_STORE).get(designKey);
+                    req.onsuccess = () => { db.close(); resolve(req.result || null); };
+                    req.onerror = () => { db.close(); resolve(null); };
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function deleteDesignAudio(designKey) {
+            try {
+                await saveDesignAudio(designKey, null, '');
+            } catch (e) {}
+        }
 
         function showDesignStatus(msg, isWarn = false) {
             const el = document.getElementById('designStatusMsg');
@@ -2540,6 +2623,8 @@
                 musicVolume: Number(document.getElementById('musicVolume').value),
                 musicFadeOut: !!document.getElementById('musicFadeOut')?.checked,
                 musicStartSec: Number(musicStartSec) || 0,
+                hasMusic: !!currentMusicFile,
+                musicFileName: currentMusicFile ? currentMusicName : '',
                 scenes: serializedScenes
             };
         }
@@ -2580,15 +2665,27 @@
                 }
             }
 
+            const audioKey = name.toLowerCase();
+            let audioSaveFailed = false;
+            try {
+                await saveDesignAudio(audioKey, currentMusicFile, currentMusicName);
+            } catch (audioErr) {
+                console.warn('Could not save background audio in IndexedDB:', audioErr);
+                audioSaveFailed = !!currentMusicFile;
+            }
+
             activeDesignName = entry.name;
             document.getElementById('designNameInput').value = entry.name;
             renderSavedDesignsList();
-            showDesignStatus(
-                omittedImages
-                    ? `Saved "${entry.name}" (custom uploaded images omitted due to storage limit).`
-                    : `Saved "${entry.name}".`,
-                omittedImages
-            );
+            if (audioSaveFailed) {
+                showDesignStatus(`Saved "${entry.name}", but could not store the audio file.`, true);
+            } else if (omittedImages) {
+                showDesignStatus(`Saved "${entry.name}" (custom uploaded images omitted due to storage limit).`, true);
+            } else if (currentMusicFile) {
+                showDesignStatus(`Saved "${entry.name}" with music (starts at ${formatTime(entry.musicStartSec)}).`);
+            } else {
+                showDesignStatus(`Saved "${entry.name}".`);
+            }
         }
 
         async function loadDesign(design) {
@@ -2630,20 +2727,32 @@
                 }
             }));
 
+            const targetStart = Number.isFinite(design.musicStartSec) ? Math.max(0, design.musicStartSec) : 0;
+            const fadeEl = document.getElementById('musicFadeOut');
+            if (fadeEl && typeof design.musicFadeOut === 'boolean') {
+                fadeEl.checked = design.musicFadeOut;
+            }
             if (Number.isFinite(design.musicVolume)) {
                 const vol = Math.max(0, Math.min(100, Math.round(design.musicVolume)));
                 document.getElementById('musicVolume').value = vol;
                 document.getElementById('musicVolumeVal').textContent = `${vol}%`;
             }
-            const fadeEl = document.getElementById('musicFadeOut');
-            if (fadeEl && typeof design.musicFadeOut === 'boolean') {
-                fadeEl.checked = design.musicFadeOut;
+
+            const audioKey = String(design.name || '').toLowerCase();
+            const savedAudio = await loadDesignAudio(audioKey);
+            let audioMissingWarn = false;
+            if (savedAudio && savedAudio.blob) {
+                applyMusicTrack(savedAudio.blob, savedAudio.name || design.musicFileName || 'Saved track', targetStart);
+            } else if (design.hasMusic === false) {
+                applyMusicTrack(null, '', 0);
+            } else {
+                // Legacy saved design (no audio flag) or missing IndexedDB entry: keep existing track if any, restore start point
+                musicStartSec = targetStart;
+                pendingMusicStartSec = bgAudio.src ? targetStart : null;
+                if (design.hasMusic) audioMissingWarn = true;
+                applyCurrentMusicVolume();
+                if (bgAudio.src) updateAudioFragmentUI();
             }
-            if (Number.isFinite(design.musicStartSec)) {
-                musicStartSec = Math.max(0, design.musicStartSec);
-            }
-            applyCurrentMusicVolume();
-            if (bgAudio.src) updateAudioFragmentUI();
 
             selectedSceneIdx = Math.max(0, Math.min(scenes.length - 1, Number(design.selectedSceneIdx) || 0));
             elapsed = 0;
@@ -2653,7 +2762,13 @@
             syncEditorFields();
             renderFrame(0);
             renderSavedDesignsList();
-            showDesignStatus(`Loaded "${design.name}".`);
+            if (audioMissingWarn) {
+                showDesignStatus(`Loaded "${design.name}" (saved audio file not found in browser storage).`, true);
+            } else if (savedAudio && savedAudio.blob) {
+                showDesignStatus(`Loaded "${design.name}" with music (starts at ${formatTime(targetStart)}).`);
+            } else {
+                showDesignStatus(`Loaded "${design.name}".`);
+            }
         }
 
         function deleteDesign(name) {
@@ -2665,6 +2780,7 @@
                 showDesignStatus('Could not update saved designs.', true);
                 return;
             }
+            deleteDesignAudio(String(name).toLowerCase());
             if (activeDesignName === name) activeDesignName = null;
             renderSavedDesignsList();
             showDesignStatus(`Deleted "${name}".`);
@@ -2699,7 +2815,13 @@
                     ? d.scenes.filter(s => s.enabled).reduce((acc, s) => acc + (Number(s.duration) || 3), 0)
                     : 0;
                 const ratio = d.presetKey === 'youtubeFull' ? '16:9' : '9:16';
-                sub.textContent = `${ratio} • ${activeCount} scenes • ${totalSec.toFixed(1).replace(/\.0$/, '')}s`;
+                const musicTag = d.hasMusic
+                    ? ` • 🎵 ${formatTime(Number(d.musicStartSec) || 0)}`
+                    : '';
+                sub.textContent = `${ratio} • ${activeCount} scenes • ${totalSec.toFixed(1).replace(/\.0$/, '')}s${musicTag}`;
+                if (d.hasMusic && d.musicFileName) {
+                    row.title = `Click to load "${d.name}" (music: ${d.musicFileName}, start ${formatTime(Number(d.musicStartSec) || 0)})`;
+                }
                 meta.appendChild(title);
                 meta.appendChild(sub);
 
