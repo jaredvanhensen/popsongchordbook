@@ -3048,46 +3048,24 @@ class SongDetailModal {
 
         btn.addEventListener('dragstart', (e) => {
             this._draggedChord = { sourceKey: key, rawToken: btn.dataset.rawToken, element: btn };
-            btn.classList.add('dragging');
+            this._activeDropTarget = null;
             if (e.dataTransfer) {
                 e.dataTransfer.effectAllowed = 'copyMove';
                 e.dataTransfer.setData('text/plain', btn.dataset.rawToken);
             }
+            // Defer dimming so the browser's drag ghost stays crisp
+            requestAnimationFrame(() => {
+                if (this._draggedChord && this._draggedChord.element === btn) {
+                    btn.classList.add('dragging');
+                }
+            });
         });
 
         btn.addEventListener('dragend', () => {
             btn.classList.remove('dragging');
             this._draggedChord = null;
+            this._activeDropTarget = null;
             this.clearChordDragIndicators();
-        });
-
-        btn.addEventListener('dragover', (e) => {
-            if (!this._draggedChord) return;
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.dataTransfer) {
-                e.dataTransfer.dropEffect = this._draggedChord.sourceKey === key ? 'move' : 'copy';
-            }
-            const rect = btn.getBoundingClientRect();
-            const isBefore = e.clientX < rect.left + rect.width / 2;
-            this.clearChordDragIndicators();
-            btn.classList.add(isBefore ? 'drag-over-before' : 'drag-over-after');
-        });
-
-        btn.addEventListener('dragleave', () => {
-            btn.classList.remove('drag-over-before', 'drag-over-after');
-        });
-
-        btn.addEventListener('drop', (e) => {
-            if (!this._draggedChord) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const rect = btn.getBoundingClientRect();
-            const isBefore = e.clientX < rect.left + rect.width / 2;
-            const insertBeforeEl = isBefore ? btn : btn.nextSibling;
-            const { sourceKey, rawToken, element } = this._draggedChord;
-            this.clearChordDragIndicators();
-            this.handleChordDrop(sourceKey, rawToken, element, key, insertBeforeEl);
         });
 
         btn.onclick = (e) => {
@@ -3122,6 +3100,67 @@ class SongDetailModal {
         });
     }
 
+    /**
+     * Computes the exact insertion slot inside a wrapped flex container of chord pills
+     * based on pointer position — works over pills, gaps between pills, and multi-row blocks.
+     */
+    getChordInsertionTarget(container, clientX, clientY, sourceKey, targetKey, draggedEl) {
+        const pills = Array.from(container.querySelectorAll('.chord-suggestion-btn'));
+        if (pills.length === 0) {
+            return { insertBeforeEl: null, indicatorEl: null, position: null, isNoOp: false };
+        }
+
+        // Group pills into visual rows by vertical overlap
+        const rows = [];
+        for (const el of pills) {
+            const rect = el.getBoundingClientRect();
+            const centerY = rect.top + rect.height / 2;
+            let row = rows.find(r => Math.abs(r.centerY - centerY) < Math.max(rect.height, r.height) * 0.6);
+            if (!row) {
+                row = { items: [], centerY, top: rect.top, bottom: rect.bottom, height: rect.height };
+                rows.push(row);
+            }
+            row.items.push({ el, rect });
+            row.top = Math.min(row.top, rect.top);
+            row.bottom = Math.max(row.bottom, rect.bottom);
+            row.centerY = (row.top + row.bottom) / 2;
+        }
+
+        // Pick the row containing clientY, or the closest row vertically
+        let activeRow = rows.find(r => clientY >= r.top - 6 && clientY <= r.bottom + 6);
+        if (!activeRow) {
+            activeRow = rows.reduce((best, r) =>
+                Math.abs(r.centerY - clientY) < Math.abs(best.centerY - clientY) ? r : best
+            , rows[0]);
+        }
+
+        activeRow.items.sort((a, b) => a.rect.left - b.rect.left);
+
+        let insertBeforeEl = null;
+        let indicatorEl = null;
+        let position = 'after';
+
+        const beforeItem = activeRow.items.find(item => clientX < item.rect.left + item.rect.width / 2);
+        if (beforeItem) {
+            insertBeforeEl = beforeItem.el;
+            indicatorEl = beforeItem.el;
+            position = 'before';
+        } else {
+            const lastItem = activeRow.items[activeRow.items.length - 1];
+            insertBeforeEl = lastItem.el.nextElementSibling || null;
+            indicatorEl = lastItem.el;
+            position = 'after';
+        }
+
+        // Suppress indicator if dropping here wouldn't change order
+        const isNoOp = sourceKey === targetKey && draggedEl && (
+            insertBeforeEl === draggedEl ||
+            insertBeforeEl === draggedEl.nextElementSibling
+        );
+
+        return { insertBeforeEl, indicatorEl, position, isNoOp };
+    }
+
     setupChordBlockDropTarget(key) {
         const section = this.sections[key];
         if (!section || !section.content || section.content.dataset.dropInitialized === 'true') return;
@@ -3131,24 +3170,42 @@ class SongDetailModal {
         dropZone.addEventListener('dragover', (e) => {
             if (!this._draggedChord) return;
             e.preventDefault();
+            const { sourceKey, element } = this._draggedChord;
             if (e.dataTransfer) {
-                e.dataTransfer.dropEffect = this._draggedChord.sourceKey === key ? 'move' : 'copy';
+                e.dataTransfer.dropEffect = sourceKey === key ? 'move' : 'copy';
             }
-            section.content.classList.add('chord-block-drop-target');
+
+            const target = this.getChordInsertionTarget(section.content, e.clientX, e.clientY, sourceKey, key, element);
+            this._activeDropTarget = { targetKey: key, insertBeforeEl: target.insertBeforeEl, isNoOp: target.isNoOp };
+
+            this.clearChordDragIndicators();
+            if (sourceKey !== key || !target.indicatorEl) {
+                section.content.classList.add('chord-block-drop-target');
+            }
+            if (target.indicatorEl && !target.isNoOp) {
+                target.indicatorEl.classList.add(target.position === 'before' ? 'drag-over-before' : 'drag-over-after');
+            }
         });
 
         dropZone.addEventListener('dragleave', (e) => {
             if (!dropZone.contains(e.relatedTarget)) {
                 section.content.classList.remove('chord-block-drop-target');
+                section.content.querySelectorAll('.drag-over-before, .drag-over-after').forEach(el => {
+                    el.classList.remove('drag-over-before', 'drag-over-after');
+                });
             }
         });
 
         dropZone.addEventListener('drop', (e) => {
             if (!this._draggedChord) return;
             e.preventDefault();
+            e.stopPropagation();
             const { sourceKey, rawToken, element } = this._draggedChord;
+            const target = this.getChordInsertionTarget(section.content, e.clientX, e.clientY, sourceKey, key, element);
             this.clearChordDragIndicators();
-            this.handleChordDrop(sourceKey, rawToken, element, key, null);
+            this._activeDropTarget = null;
+            if (target.isNoOp) return;
+            this.handleChordDrop(sourceKey, rawToken, element, key, target.insertBeforeEl);
         });
     }
 

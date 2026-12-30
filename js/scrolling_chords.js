@@ -9689,6 +9689,145 @@ function copySelectedMapChords(customStartIdx, customEndIdx) {
 
 
 // --- SONG MAP CHORD BLOCK COPY HELPERS ---
+let activeMapTitleSuggestionsCleanup = null;
+
+function hideMapTitleSuggestions() {
+    if (typeof activeMapTitleSuggestionsCleanup === 'function') {
+        activeMapTitleSuggestionsCleanup();
+        activeMapTitleSuggestionsCleanup = null;
+    }
+}
+
+function attachMapBlockTitleSuggestions(inputEl) {
+    if (!inputEl) return;
+
+    const suggestions = [
+        'INTRO', 'VERSE', 'PRE CHORUS', 'CHORUS',
+        'BRIDGE', 'SOLO', 'INTRO & VERSE'
+    ];
+
+    const showSuggestions = () => {
+        if (!document.body.contains(inputEl)) {
+            hideMapTitleSuggestions();
+            return;
+        }
+        const existing = document.getElementById('mapBlockTitleSuggestions');
+        if (existing && existing._forElement === inputEl) {
+            return;
+        }
+
+        hideMapTitleSuggestions();
+
+        const container = document.createElement('div');
+        container.id = 'mapBlockTitleSuggestions';
+        container.className = 'title-suggestions-portal';
+        container._forElement = inputEl;
+
+        suggestions.forEach(text => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'suggestion-chip';
+            chip.textContent = text;
+
+            const handleSelect = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                inputEl.value = text;
+                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                hideMapTitleSuggestions();
+                inputEl.blur();
+            };
+
+            chip.addEventListener('mousedown', (e) => e.preventDefault());
+            chip.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                handleSelect(e);
+            }, { passive: false });
+            chip.addEventListener('click', handleSelect);
+
+            container.appendChild(chip);
+        });
+
+        document.body.appendChild(container);
+
+        const updatePosition = () => {
+            if (!document.body.contains(inputEl)) {
+                hideMapTitleSuggestions();
+                return;
+            }
+            const rect = inputEl.getBoundingClientRect();
+            const portalWidth = Math.min(380, window.innerWidth - 24);
+            container.style.width = portalWidth + 'px';
+
+            const portalHeight = container.offsetHeight || 96;
+
+            let left = rect.left;
+            if (left + portalWidth > window.innerWidth - 12) {
+                left = window.innerWidth - portalWidth - 12;
+            }
+            if (left < 12) left = 12;
+
+            let top = rect.bottom + 6;
+            if (top + portalHeight > window.innerHeight - 10 && rect.top - portalHeight - 6 >= 10) {
+                top = rect.top - portalHeight - 6;
+            }
+
+            container.style.left = left + 'px';
+            container.style.top = top + 'px';
+        };
+
+        updatePosition();
+
+        const onReposition = () => updatePosition();
+        window.addEventListener('resize', onReposition);
+        window.addEventListener('scroll', onReposition, true);
+
+        const modalOverlay = inputEl.closest('.confirmation-modal-overlay');
+        let observer = null;
+        if (modalOverlay && typeof MutationObserver !== 'undefined') {
+            observer = new MutationObserver(() => {
+                if (modalOverlay.classList.contains('hidden')) {
+                    hideMapTitleSuggestions();
+                }
+            });
+            observer.observe(modalOverlay, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        activeMapTitleSuggestionsCleanup = () => {
+            window.removeEventListener('resize', onReposition);
+            window.removeEventListener('scroll', onReposition, true);
+            if (observer) observer.disconnect();
+            if (container.parentNode) {
+                container.parentNode.removeChild(container);
+            }
+        };
+
+        requestAnimationFrame(() => {
+            container.classList.add('visible');
+        });
+    };
+
+    inputEl.addEventListener('focus', showSuggestions);
+    inputEl.addEventListener('click', showSuggestions);
+    inputEl.addEventListener('blur', () => {
+        setTimeout(() => {
+            if (document.activeElement !== inputEl) {
+                hideMapTitleSuggestions();
+            }
+        }, 0);
+    });
+    inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (document.getElementById('mapBlockTitleSuggestions')) {
+                e.stopPropagation();
+                hideMapTitleSuggestions();
+            }
+            return;
+        }
+        e.stopPropagation();
+    });
+}
+
 function getMapBlockInfo(blockIdx) {
     const defaultTypes = ['verse', 'chorus', 'pre-chorus', 'bridge'];
     const defaultNames = ['Block 1', 'Block 2', 'Block 3', 'Block 4'];
@@ -9797,7 +9936,7 @@ function copySelectedMapChordsToBlock(blockIdx) {
             const messageHtml = `
                 <div style="font-size: 0.95rem; color: #334155; line-height: 1.5; margin-bottom: 12px; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
                     <span>Update</span>
-                    <input type="text" id="mapBlockRenameInput" value="${escapedTitle}" title="Rename chord block label" aria-label="Chord block label" style="flex: 1; min-width: 0; font-weight: 700; color: #1e293b; background: #f8fafc; padding: 4px 10px; border-radius: 6px; border: 1px solid #cbd5e1; border-left: 3px solid ${blockColor}; font-size: 0.92rem; outline: none; box-sizing: border-box;" />
+                    <input type="text" id="mapBlockRenameInput" value="${escapedTitle}" autocomplete="off" title="Rename chord block label" aria-label="Chord block label" style="flex: 1; min-width: 0; font-weight: 700; color: #1e293b; background: #f8fafc; padding: 4px 10px; border-radius: 6px; border: 1px solid #cbd5e1; border-left: 3px solid ${blockColor}; font-size: 0.92rem; outline: none; box-sizing: border-box;" />
                     <span style="flex-basis: 100%;">with selected chords?</span>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; text-align: left;">
@@ -9819,11 +9958,17 @@ function copySelectedMapChordsToBlock(blockIdx) {
                 return input ? input.value.trim() : block.title;
             };
 
+            hideMapTitleSuggestions();
             window.confirmationModal.show(
                 'Update Chord Block',
                 messageHtml,
-                () => doCopy('overwrite', getRenamedTitle()),
-                null,
+                () => {
+                    hideMapTitleSuggestions();
+                    doCopy('overwrite', getRenamedTitle());
+                },
+                () => {
+                    hideMapTitleSuggestions();
+                },
                 'Overwrite',
                 'Cancel',
                 'warning',
@@ -9831,9 +9976,13 @@ function copySelectedMapChordsToBlock(blockIdx) {
                 {
                     text: 'Append',
                     className: 'btn btn-primary',
-                    onClick: () => doCopy('append', getRenamedTitle())
+                    onClick: () => {
+                        hideMapTitleSuggestions();
+                        doCopy('append', getRenamedTitle());
+                    }
                 }
             );
+            attachMapBlockTitleSuggestions(document.getElementById('mapBlockRenameInput'));
             return;
         }
 

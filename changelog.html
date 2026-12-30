@@ -309,6 +309,29 @@
         <div class="changelog">
             <div class="version-card current">
                 <div class="version-header">
+                    <span class="version-number">v3.458</span>
+                    <span class="version-date">December 30, 2026</span>
+                </div>
+                <div class="version-body">
+                    <ul>
+                        <li><strong>Song Map — Update Chord Block Label Presets:</strong>
+                            <ul>
+                                <li>Added floating predefined label chips (<code>INTRO</code>, <code>VERSE</code>, <code>PRE CHORUS</code>, <code>CHORUS</code>, <code>BRIDGE</code>, <code>SOLO</code>, <code>INTRO &amp; VERSE</code>) matching the Song Detail Modal when focusing or clicking the block name field in the <strong>Update Chord Block</strong> modal.</li>
+                                <li>Supports mouse and touch selection, viewport clamping / flip-above positioning, and clean dismissal on selection, blur, Escape, or modal close.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Song Detail Modal — Chord Pill Drag-and-Drop Indicator:</strong>
+                            <ul>
+                                <li>Added missing drag-and-drop styles directly to <code>styles.css</code> so chord reordering now shows a high-contrast blue vertical insertion bar with a white halo in the exact gap where the chord will land.</li>
+                                <li>Dimmed the original pill into a dashed placeholder while keeping the browser drag ghost crisp, and added dashed drop-zone highlighting when dragging across blocks or into an empty block.</li>
+                                <li>Fixed gap-drop behavior by computing the exact insertion slot continuously across pills, gaps, and multi-row wrapped blocks on the container <code>dropZone</code>, and suppressed the bar for no-op drops.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="version-card">
+                <div class="version-header">
                     <span class="version-number">v3.457</span>
                     <span class="version-date">December 28, 2026</span>
                 </div>

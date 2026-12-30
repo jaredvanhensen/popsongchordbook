@@ -11072,6 +11072,7 @@ div.song-detail-practice-controls {
 }
 
 .chord-suggestion-btn {
+    position: relative;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border: none;
     color: white !important;
@@ -11086,6 +11087,51 @@ div.song-detail-practice-controls {
     text-align: center;
     user-select: none;
     touch-action: manipulation;
+}
+
+.chord-suggestion-btn[draggable="true"] {
+    cursor: grab;
+}
+
+.chord-suggestion-btn[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.chord-suggestion-btn.dragging {
+    opacity: 0.28;
+    transform: scale(0.92);
+    outline: 2px dashed rgba(30, 41, 59, 0.45);
+    outline-offset: -2px;
+    box-shadow: none !important;
+}
+
+.chord-suggestion-btn.drag-over-before::before,
+.chord-suggestion-btn.drag-over-after::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    width: 4px;
+    border-radius: 3px;
+    background: #2563eb;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 10px rgba(37, 99, 235, 0.75);
+    pointer-events: none;
+    z-index: 20;
+}
+
+.chord-suggestion-btn.drag-over-before::before {
+    left: -6px;
+}
+
+.chord-suggestion-btn.drag-over-after::after {
+    right: -6px;
+}
+
+.chord-block-drop-target {
+    outline: 2px dashed rgba(37, 99, 235, 0.65);
+    outline-offset: 4px;
+    border-radius: 8px;
+    background: rgba(37, 99, 235, 0.05);
 }
 
 .chord-suggestion-btn:hover {

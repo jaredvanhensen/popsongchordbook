@@ -9012,3 +9012,59 @@ body:not(.is-mobile-view) #songMapCircleOfFifthsBtn {
     line-height: 1.2 !important;
     display: inline-block !important;
 }
+
+/* Block Title Suggestions (Portal) — matches Song Detail Modal */
+.title-suggestions-portal {
+    position: fixed;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    z-index: 100001;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    opacity: 0;
+    transform: translateY(-5px);
+    pointer-events: auto;
+}
+
+.title-suggestions-portal.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.suggestion-chip {
+    padding: 6px 12px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
+    touch-action: manipulation;
+}
+
+.suggestion-chip:hover {
+    background: #6366f1;
+    color: #ffffff;
+    border-color: #6366f1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 5px rgba(99, 102, 241, 0.3);
+}
+
+.suggestion-chip:active {
+    transform: translateY(0);
+}
