@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PopSongChordBook — Promo Video Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b071e;
+            --panel: #14102c;
+            --panel-2: #1c163d;
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #f8fafc;
+            --muted: #a5b4fc;
+            --accent: #7c3aed;
+            --accent-2: #4f46e5;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: radial-gradient(circle at top right, #1e1348 0%, var(--bg) 55%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 24px;
+            background: rgba(15, 10, 38, 0.85);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand img {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        .brand h1 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .brand span {
+            display: block;
+            font-size: 0.72rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .presets {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: #cbd5e1;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+
+        .preset-btn:hover {
+            border-color: rgba(167, 139, 250, 0.55);
+            color: #ffffff;
+        }
+
+        .preset-btn.active {
+            background: linear-gradient(135deg, var(--accent-2), var(--accent));
+            border-color: rgba(196, 181, 253, 0.65);
+            color: #ffffff;
+            box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+        }
+
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 20px;
+            padding: 20px 24px 28px;
+            max-width: 1520px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stage-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .canvas-wrap {
+            background: #060412;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 520px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            position: relative;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+            background: #0f0a28;
+        }
+
+        .record-banner {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: rgba(239, 68, 68, 0.92);
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+            box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+        }
+
+        .record-banner.active {
+            display: inline-flex;
+        }
+
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0.35; }
+        }
+
+        .transport-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            flex-wrap: wrap;
+        }
+
+        .transport-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: var(--text);
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #282055;
+            border-color: rgba(167, 139, 250, 0.55);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-2), var(--accent));
+            border-color: rgba(196, 181, 253, 0.6);
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #059669, #10b981);
+            border-color: rgba(110, 231, 183, 0.6);
+            color: #fff;
+        }
+
+        .btn-export:hover:not(:disabled) {
+            background: linear-gradient(135deg, #047857, #059669);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border-color: rgba(252, 165, 165, 0.6);
+        }
+
+        .time-readout {
+            font-variant-numeric: tabular-nums;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--muted);
+            padding: 0 6px;
+        }
+
+        .scrubber {
+            width: 100%;
+            accent-color: #8b5cf6;
+            cursor: pointer;
+        }
+
+        .status-note {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            background: rgba(79, 70, 229, 0.12);
+            border: 1px solid rgba(129, 140, 248, 0.25);
+            border-radius: 10px;
+            padding: 10px 14px;
+            line-height: 1.45;
+        }
+
+        .side-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card h2 {
+            font-size: 0.88rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .field-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .size-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .size-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: var(--text);
+            font-size: 0.82rem;
+            font-weight: 800;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+
+        .size-btn:hover:not(:disabled) {
+            background: #282055;
+            border-color: rgba(167, 139, 250, 0.6);
+        }
+
+        .size-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .size-val {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--muted);
+            min-width: 34px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+
+        .size-val:hover {
+            color: #ffffff;
+        }
+
+        .field input[type="text"],
+        .field textarea,
+        .field input[type="number"] {
+            background: #0d0924;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: #f8fafc;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            outline: none;
+        }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 54px;
+        }
+
+        .field input:focus,
+        .field textarea:focus {
+            border-color: #8b5cf6;
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .scenes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .scene-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+
+        .scene-item:hover {
+            border-color: rgba(167, 139, 250, 0.45);
+        }
+
+        .scene-item.active {
+            border-color: #8b5cf6;
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .scene-item.disabled {
+            opacity: 0.45;
+        }
+
+        .scene-item.dragging {
+            opacity: 0.4;
+            border-style: dashed;
+        }
+
+        .scene-item.drag-over-before {
+            box-shadow: inset 0 3px 0 #a78bfa;
+        }
+
+        .scene-item.drag-over-after {
+            box-shadow: inset 0 -3px 0 #a78bfa;
+        }
+
+        .drag-handle {
+            flex-shrink: 0;
+            color: #64748b;
+            font-size: 0.85rem;
+            line-height: 1;
+            cursor: grab;
+            user-select: none;
+            padding: 2px 1px;
+        }
+
+        .scene-item:hover .drag-handle {
+            color: var(--muted);
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .scene-item input[type="checkbox"] {
+            accent-color: #8b5cf6;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .scene-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .scene-meta strong {
+            display: block;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .scene-meta span {
+            font-size: 0.68rem;
+            color: var(--muted);
+        }
+
+        .scene-action-btn {
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: #cbd5e1;
+            font-size: 0.85rem;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+
+        .scene-action-btn:hover {
+            background: #282055;
+            border-color: rgba(167, 139, 250, 0.6);
+            color: #ffffff;
+        }
+
+        .scene-action-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: rgba(248, 113, 113, 0.7);
+            color: #fecaca;
+        }
+
+        .design-save-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .design-save-row input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            background: #0d0924;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: #f8fafc;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            outline: none;
+        }
+
+        .design-save-row input[type="text"]:focus {
+            border-color: #8b5cf6;
+        }
+
+        .saved-designs-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .design-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 9px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+
+        .design-item:hover {
+            border-color: rgba(167, 139, 250, 0.45);
+        }
+
+        .design-item.active {
+            border-color: #8b5cf6;
+            background: rgba(124, 58, 237, 0.18);
+        }
+
+        .design-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .design-meta strong {
+            display: block;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .design-meta span {
+            font-size: 0.66rem;
+            color: var(--muted);
+        }
+
+        .design-status {
+            font-size: 0.7rem;
+            color: #6ee7b7;
+            min-height: 0;
+        }
+
+        .design-status.warn {
+            color: #fde68a;
+        }
+
+        .audio-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .file-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px dashed rgba(167, 139, 250, 0.5);
+            background: rgba(124, 58, 237, 0.12);
+            cursor: pointer;
+            color: #e9d5ff;
+        }
+
+        .file-label input {
+            display: none;
+        }
+
+        .tiny-muted {
+            font-size: 0.72rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <img src="logo.png" alt="PopSongChordBook">
+            <div>
+                <h1>PopSongChordBook Promo Video Studio</h1>
+                <span>Native Canvas Renderer • Export HD .webm straight from your browser</span>
+            </div>
+        </div>
+        <div class="presets">
+            <button class="preset-btn active" data-preset="tiktok30">📱 TikTok / Reels 30s (9:16)</button>
+            <button class="preset-btn" data-preset="reelsFull">📱 Full Vertical Tour (9:16)</button>
+            <button class="preset-btn" data-preset="youtubeFull">🖥️ YouTube Full Promo (16:9)</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="stage-column">
+            <div class="canvas-wrap">
+                <div id="recordBanner" class="record-banner"><span class="rec-dot"></span> RECORDING EXPORT…</div>
+                <canvas id="stage" width="1080" height="1920"></canvas>
+            </div>
+
+            <div class="transport-bar">
+                <div class="transport-group">
+                    <button id="prevSceneBtn" class="btn" title="Previous scene">⏮</button>
+                    <button id="playPauseBtn" class="btn btn-primary">▶ Play</button>
+                    <button id="nextSceneBtn" class="btn" title="Next scene">⏭</button>
+                    <button id="restartBtn" class="btn" title="Restart">↺</button>
+                    <span id="timeReadout" class="time-readout">0:00 / 0:00</span>
+                </div>
+                <div class="transport-group">
+                    <button id="exportBtn" class="btn btn-export">⏺ Export Video (.webm)</button>
+                    <button id="stopExportBtn" class="btn btn-stop" style="display: none;">⏹ Stop &amp; Save</button>
+                </div>
+                <input id="scrubber" class="scrubber" type="range" min="0" max="1000" value="0">
+            </div>
+
+            <div id="statusNote" class="status-note">
+                Loading screenshots from <code>../images/</code>… Open this page via your local server (e.g. <code>http://localhost:8080/promo/</code>) so the canvas can export video cleanly without browser CORS tainting.
+            </div>
+        </section>
+
+        <aside class="side-column">
+            <div class="card">
+                <h2>
+                    <span>Saved Designs</span>
+                    <span id="savedDesignsCount" style="color: #a5b4fc; font-size: 0.68rem; text-transform: none;">0 saved</span>
+                </h2>
+                <div class="design-save-row">
+                    <input id="designNameInput" type="text" placeholder="Design name (e.g. Launch Reel)" maxlength="60">
+                    <button id="saveDesignBtn" type="button" class="btn btn-primary" style="padding: 8px 12px; font-size: 0.78rem;">Save</button>
+                </div>
+                <div id="savedDesignsList" class="saved-designs-list"></div>
+                <div id="designStatusMsg" class="design-status"></div>
+            </div>
+
+            <div class="card">
+                <h2>
+                    <span>Background Music (Optional)</span>
+                    <span id="audioName" style="font-size: 0.68rem; text-transform: none; color: #94a3b8;">None</span>
+                </h2>
+                <div class="audio-row">
+                    <label class="file-label">
+                        🎵 Choose MP3 / WAV
+                        <input id="musicInput" type="file" accept="audio/*">
+                    </label>
+                    <button id="clearMusicBtn" class="btn" style="padding: 7px 10px; font-size: 0.74rem; display: none;">Remove</button>
+                </div>
+                <div class="field">
+                    <label for="musicVolume">Music Volume: <span id="musicVolumeVal">75%</span></label>
+                    <input id="musicVolume" type="range" min="0" max="100" value="75">
+                </div>
+                <div id="audioFragmentPanel" style="display: none; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+                    <div class="field">
+                        <label for="musicStartSlider">
+                            Start at: <strong id="musicStartLabel" style="color: #6ee7b7;">0:00</strong>
+                            <span id="musicRangeLabel" style="color: #94a3b8; font-weight: 600;"></span>
+                        </label>
+                        <input id="musicStartSlider" type="range" min="0" max="0" step="0.1" value="0">
+                    </div>
+                    <div class="row-2" style="align-items: center;">
+                        <div class="field">
+                            <label for="musicStartInput">Start (sec)</label>
+                            <input id="musicStartInput" type="number" min="0" step="0.5" value="0">
+                        </div>
+                        <button id="previewFragmentBtn" type="button" class="btn" style="margin-top: 18px; justify-content: center; height: 34px;">▶ Preview</button>
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 7px; font-size: 0.74rem; color: #cbd5e1; cursor: pointer;">
+                        <input id="musicFadeOut" type="checkbox" checked style="accent-color: #8b5cf6;">
+                        Smooth fade-out (last 2s)
+                    </label>
+                </div>
+                <p class="tiny-muted">Tip: For TikTok/Reels, exporting silent and adding a trending sound inside the app often gets extra reach!</p>
+            </div>
+
+            <div class="card">
+                <h2>
+                    <span>Scenes</span>
+                    <span id="totalDurationBadge" style="color: #6ee7b7;">0s total</span>
+                </h2>
+                <div id="scenesList" class="scenes-list"></div>
+            </div>
+
+            <div class="card" id="editorCard">
+                <h2>
+                    <span>Edit Selected Scene</span>
+                    <span id="selectedSceneNum" style="color: #fde68a;">#1</span>
+                </h2>
+                <div class="field">
+                    <div class="field-header">
+                        <label for="editBadge">Badge</label>
+                        <div class="size-controls">
+                            <button type="button" class="size-btn" data-size-target="badge" data-delta="-0.1" title="Decrease badge font size">−</button>
+                            <span id="badgeSizeVal" class="size-val" data-size-reset="badge" title="Click to reset to 100%">100%</span>
+                            <button type="button" class="size-btn" data-size-target="badge" data-delta="0.1" title="Increase badge font size">+</button>
+                        </div>
+                    </div>
+                    <input id="editBadge" type="text">
+                </div>
+                <div class="field">
+                    <div class="field-header">
+                        <label for="editTitle">Headline</label>
+                        <div class="size-controls">
+                            <button type="button" class="size-btn" data-size-target="title" data-delta="-0.1" title="Decrease headline font size">−</button>
+                            <span id="titleSizeVal" class="size-val" data-size-reset="title" title="Click to reset to 100%">100%</span>
+                            <button type="button" class="size-btn" data-size-target="title" data-delta="0.1" title="Increase headline font size">+</button>
+                        </div>
+                    </div>
+                    <textarea id="editTitle"></textarea>
+                </div>
+                <div class="field">
+                    <div class="field-header">
+                        <label for="editSubtitle">Subtitle</label>
+                        <div class="size-controls">
+                            <button type="button" class="size-btn" data-size-target="subtitle" data-delta="-0.1" title="Decrease subtitle font size">−</button>
+                            <span id="subtitleSizeVal" class="size-val" data-size-reset="subtitle" title="Click to reset to 100%">100%</span>
+                            <button type="button" class="size-btn" data-size-target="subtitle" data-delta="0.1" title="Increase subtitle font size">+</button>
+                        </div>
+                    </div>
+                    <textarea id="editSubtitle"></textarea>
+                </div>
+                <div class="row-2">
+                    <div class="field">
+                        <label for="editDuration">Duration (sec)</label>
+                        <input id="editDuration" type="number" min="1.5" max="15" step="0.5">
+                    </div>
+                    <div class="field">
+                        <div class="field-header">
+                            <label>Screenshot</label>
+                            <button id="undoImgBtn" type="button" class="size-btn" style="width: auto; padding: 0 7px; font-size: 0.68rem; gap: 3px;" title="Restore previous screenshot" disabled>↶ Undo</button>
+                        </div>
+                        <label class="file-label" style="justify-content: center; height: 34px;">
+                            🖼️ Upload PNG/JPG
+                            <input id="replaceImgInput" type="file" accept="image/*">
+                        </label>
+                    </div>
+                </div>
+                <button id="duplicateSceneBtn" type="button" class="btn" style="width: 100%; justify-content: center;">⧉ Duplicate Scene</button>
+            </div>
+        </aside>
+    </main>
+
+    <audio id="bgAudio" crossorigin="anonymous"></audio>
+
+    <script>
+        const BASE_SCENES = [
+            {
+                id: 'headline',
+                type: 'hero',
+                enabled: true,
+                enabledFast: true,
+                badge: '',
+                title: 'PopSongChordBook:',
+                subtitle: 'See the chords. Follow the music.\nPlay the entire song.',
+                image: 'hero_feature.jpg',
+                accent: '#3b82f6',
+                durationFast: 3.5,
+                durationFull: 4.5,
+                zoomDir: 1
+            },
+            {
+                id: 'intro',
+                type: 'intro',
+                enabled: true,
+                enabledFast: true,
+                badge: 'FREE TO START',
+                title: 'Stop Guessing\nChords.',
+                subtitle: 'Play your favorite pop songs in sync — guitar, piano & ukulele.',
+                image: 'logo.png',
+                accent: '#8b5cf6',
+                durationFast: 2.5,
+                durationFull: 3.5,
+                zoomDir: 1
+            },
+            {
+                id: 'timeline',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: '★ HERO FEATURE',
+                title: 'Scrolling Chord\nTimeline',
+                subtitle: 'Chords & lyrics flow like a live teleprompter — synced with audio & YouTube.',
+                image: '../images/pure_chordtimeline.png',
+                accent: '#7c3aed',
+                durationFast: 4.5,
+                durationFull: 6.0,
+                zoomDir: 1
+            },
+            {
+                id: 'lyrics',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: 'LIVE TELEPROMPTER',
+                title: 'Synced Lyrics &\nLyric Edit Mode',
+                subtitle: 'Tap to timestamp lines live, fix mistakes, or drag per-line L markers.',
+                image: '../images/Lyrics-example.jpg',
+                accent: '#10b981',
+                durationFast: 3.5,
+                durationFull: 5.5,
+                zoomDir: -1
+            },
+            {
+                id: 'band-sync',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: 'BAND PRACTICE',
+                title: 'Real-Time\nBand Sync',
+                subtitle: 'Start, pause & scroll together across every band member’s screen.',
+                image: '../images/band_practice_timeline_play.png',
+                accent: '#0ea5e9',
+                durationFast: 4.0,
+                durationFull: 5.5,
+                zoomDir: 1
+            },
+            {
+                id: 'band-setlists',
+                type: 'feature',
+                enabled: true,
+                enabledFast: false,
+                badge: 'BAND SETLISTS',
+                title: 'Shared Setlists &\nLive Presence',
+                subtitle: 'Build gig setlists together, reorder songs & see who’s online.',
+                image: '../images/band_practice_setlists.png',
+                accent: '#0284c7',
+                durationFast: 3.0,
+                durationFull: 4.5,
+                zoomDir: -1
+            },
+            {
+                id: 'transpose',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: '1-CLICK MAGIC',
+                title: 'Transpose &\nSmart Capo',
+                subtitle: 'Switch to any key instantly or find the easiest capo position.',
+                image: '../images/transpose.png',
+                accent: '#f59e0b',
+                durationFast: 3.5,
+                durationFull: 5.0,
+                zoomDir: 1
+            },
+            {
+                id: 'simplify',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: 'BEGINNER FRIENDLY',
+                title: '1-Click Chord\nSimplify',
+                subtitle: 'Turn complex jazz/pop chords into easy open shapes you can play today.',
+                image: '../images/simplify-button.png',
+                accent: '#ec4899',
+                durationFast: 3.0,
+                durationFull: 4.5,
+                zoomDir: 1
+            },
+            {
+                id: 'songmap',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: 'SONG STRUCTURE',
+                title: 'Interactive\nSong Map',
+                subtitle: 'Bird’s-eye view of Intro, Verse & Chorus — tap any section to jump.',
+                image: '../images/song_map_example.png',
+                accent: '#06b6d4',
+                durationFast: 3.0,
+                durationFull: 5.0,
+                zoomDir: -1
+            },
+            {
+                id: 'instruments',
+                type: 'feature',
+                enabled: true,
+                enabledFast: false,
+                badge: 'GUITAR • PIANO • UKULELE',
+                title: 'Interactive Chords\n& Audio Preview',
+                subtitle: 'Click any chord to see diagrams & hear exactly how it sounds.',
+                image: '../images/piano_chords_v2.png',
+                accent: '#6366f1',
+                durationFast: 3.0,
+                durationFull: 4.5,
+                zoomDir: 1
+            },
+            {
+                id: 'tabs',
+                type: 'feature',
+                enabled: true,
+                enabledFast: false,
+                badge: 'GUITAR TABS',
+                title: 'Pinned Tabs on\nthe Timeline',
+                subtitle: 'Riffs & solos pop up right when you need them while playing.',
+                image: '../images/timeline_tab_example.png',
+                accent: '#3b82f6',
+                durationFast: 3.0,
+                durationFull: 4.0,
+                zoomDir: -1
+            },
+            {
+                id: 'trainer',
+                type: 'feature',
+                enabled: true,
+                enabledFast: false,
+                badge: 'CHORD TRAINER',
+                title: 'Level Up with\nChord Games',
+                subtitle: 'Practice shapes, track accuracy & climb the global leaderboard.',
+                image: '../images/chord_trainer_demo_1.png',
+                accent: '#a855f7',
+                durationFast: 3.0,
+                durationFull: 4.5,
+                zoomDir: 1
+            },
+            {
+                id: 'lessons',
+                type: 'feature',
+                enabled: true,
+                enabledFast: false,
+                badge: '100% FREE LESSONS',
+                title: 'Guitar & Piano\nFast Tracks',
+                subtitle: 'Step-by-step beginner methods — browse freely, no card needed.',
+                image: '../images/lessons_guitar_preview.png',
+                accent: '#14b8a6',
+                durationFast: 3.0,
+                durationFull: 4.5,
+                zoomDir: -1
+            },
+            {
+                id: 'songbook',
+                type: 'feature',
+                enabled: true,
+                enabledFast: false,
+                badge: '700+ SONGS & MIDI',
+                title: 'Smart Search,\nSetlists & MIDI',
+                subtitle: 'Filter by key or artist, record via MIDI keyboard & share songs.',
+                image: '../images/songlist_mockup.png',
+                accent: '#8b5cf6',
+                durationFast: 3.0,
+                durationFull: 4.5,
+                zoomDir: 1
+            },
+            {
+                id: 'teacher',
+                type: 'feature',
+                enabled: true,
+                enabledFast: true,
+                badge: 'MUSIC TEACHERS',
+                title: 'Teacher & Student\nDashboards',
+                subtitle: 'Assign songs, track practice progress & pin lesson notes on the timeline.',
+                image: '../images/teacher-student/4-TeacherDashboard_picture.png',
+                accent: '#22c55e',
+                durationFast: 3.5,
+                durationFull: 5.5,
+                zoomDir: 1
+            },
+            {
+                id: 'outro',
+                type: 'outro',
+                enabled: true,
+                enabledFast: true,
+                badge: 'TRY IT FREE',
+                title: 'PopSongChordBook:',
+                subtitle: 'See the chords. Follow the music.\nPlay the entire song.',
+                footerNote: 'popsongchordbook.com  •  Web • Mobile • Google Play',
+                image: 'logo.png',
+                accent: '#3b82f6',
+                durationFast: 3.5,
+                durationFull: 5.0,
+                zoomDir: 1
+            }
+        ];
+
+        const PRESETS = {
+            tiktok30: { width: 1080, height: 1920, mode: 'fast', label: 'tiktok-reels-30s' },
+            reelsFull: { width: 1080, height: 1920, mode: 'full', maxDuration: 59, label: 'vertical-full-tour' },
+            youtubeFull: { width: 1920, height: 1080, mode: 'full', maxDuration: 59, label: 'youtube-full-promo' }
+        };
+
+        let currentPresetKey = 'tiktok30';
+        let scenes = [];
+        let selectedSceneIdx = 0;
+        let isPlaying = false;
+        let elapsed = 0;
+        let lastFrameTs = null;
+        let rafId = null;
+        const imageCache = new Map();
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isExporting = false;
+        let audioCtx = null;
+        let audioSourceNode = null;
+        let audioGainNode = null;
+        let audioDestNode = null;
+        let musicStartSec = 0;
+        let isPreviewingAudio = false;
+        let previewTimer = null;
+
+        const canvas = document.getElementById('stage');
+        const ctx = canvas.getContext('2d');
+        const bgAudio = document.getElementById('bgAudio');
+        const statusNote = document.getElementById('statusNote');
+
+        function cloneScenesForPreset(presetKey) {
+            const preset = PRESETS[presetKey];
+            const sourceScenes = presetKey === 'youtubeFull'
+                ? BASE_SCENES.filter(s => s.id !== 'songbook')
+                : BASE_SCENES;
+            scenes = sourceScenes.map(s => ({
+                ...s,
+                enabled: preset.mode === 'fast' ? s.enabledFast : s.enabled,
+                duration: preset.mode === 'fast' ? s.durationFast : s.durationFull,
+                badgeScale: s.badgeScale ?? 1,
+                titleScale: s.titleScale ?? 1,
+                subtitleScale: s.subtitleScale ?? 1,
+                defaultImage: s.image,
+                imageHistory: []
+            }));
+            if (preset.maxDuration) {
+                const active = scenes.filter(s => s.enabled);
+                const rawTotal = active.reduce((sum, s) => sum + s.duration, 0);
+                if (rawTotal > preset.maxDuration) {
+                    const factor = preset.maxDuration / rawTotal;
+                    active.forEach(s => {
+                        s.duration = Math.max(1.5, Math.round((s.duration * factor) * 2) / 2);
+                    });
+                    // Ensure exact total stays strictly <= maxDuration
+                    while (active.reduce((sum, s) => sum + s.duration, 0) > preset.maxDuration) {
+                        const longest = active.reduce((a, b) => (b.duration > a.duration ? b : a));
+                        if (longest.duration <= 1.5) break;
+                        longest.duration = Math.round((longest.duration - 0.5) * 10) / 10;
+                    }
+                }
+            }
+            selectedSceneIdx = 0;
+            elapsed = 0;
+            canvas.width = preset.width;
+            canvas.height = preset.height;
+        }
+
+        function getActiveScenes() {
+            return scenes.filter(s => s.enabled);
+        }
+
+        function getTotalDuration() {
+            return getActiveScenes().reduce((acc, s) => acc + Math.max(1.5, Number(s.duration) || 3), 0);
+        }
+
+        function getSceneAtTime(t) {
+            const active = getActiveScenes();
+            if (active.length === 0) return null;
+            let cursor = 0;
+            for (let i = 0; i < active.length; i++) {
+                const dur = Math.max(1.5, Number(active[i].duration) || 3);
+                if (t < cursor + dur || i === active.length - 1) {
+                    return { scene: active[i], localT: Math.max(0, Math.min(dur, t - cursor)), duration: dur, index: i, count: active.length };
+                }
+                cursor += dur;
+            }
+            return null;
+        }
+
+        function preloadImage(src) {
+            if (imageCache.has(src)) return imageCache.get(src);
+            const promise = new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+            imageCache.set(src, promise);
+            return promise;
+        }
+
+        function getLoadedImage(src) {
+            const entry = imageCache.get(src);
+            return entry && entry._loaded ? entry._img : null;
+        }
+
+        async function loadAllImages() {
+            let loaded = 0;
+            let failed = 0;
+            await Promise.all(BASE_SCENES.map(async (s) => {
+                const img = await preloadImage(s.image);
+                const wrapper = imageCache.get(s.image);
+                if (wrapper) {
+                    wrapper._loaded = true;
+                    wrapper._img = img;
+                }
+                if (img) loaded++;
+                else failed++;
+            }));
+            if (location.protocol === 'file:') {
+                statusNote.innerHTML = '⚠️ Opened directly via <code>file://</code>. Preview works, but browsers block exporting canvas video from <code>file://</code>. Run <code>./start_server_8080.ps1</code> and open <code>http://localhost:8080/promo/</code> to enable one-click <strong>Export Video (.webm)</strong>.';
+            } else if (failed > 0) {
+                statusNote.innerHTML = `Loaded ${loaded} screenshots (${failed} missing). Ready to preview &amp; export!`;
+            } else {
+                statusNote.innerHTML = `✅ All ${loaded} real app screenshots loaded! Switch presets at the top, customize any scene on the right, and click <strong>Export Video (.webm)</strong>.`;
+            }
+            renderFrame(elapsed);
+        }
+
+        function easeOutCubic(x) {
+            return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+        }
+
+        function drawRoundRect(x, y, w, h, r) {
+            const rad = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + rad, y);
+            ctx.arcTo(x + w, y, x + w, y + h, rad);
+            ctx.arcTo(x + w, y + h, x, y + h, rad);
+            ctx.arcTo(x, y + h, x, y, rad);
+            ctx.arcTo(x, y, x + w, y, rad);
+            ctx.closePath();
+        }
+
+        function drawBackground(t, accent) {
+            const W = canvas.width;
+            const H = canvas.height;
+            const g = ctx.createLinearGradient(0, 0, W * 0.7, H);
+            g.addColorStop(0, '#120836');
+            g.addColorStop(0.45, '#1d114d');
+            g.addColorStop(1, '#080519');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+
+            // Animated soft glow orbs
+            const orb1X = W * (0.2 + 0.08 * Math.sin(t * 0.45));
+            const orb1Y = H * (0.22 + 0.06 * Math.cos(t * 0.35));
+            const r1 = Math.max(W, H) * 0.45;
+            const og1 = ctx.createRadialGradient(orb1X, orb1Y, 0, orb1X, orb1Y, r1);
+            og1.addColorStop(0, hexAlpha(accent || '#7c3aed', 0.34));
+            og1.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = og1;
+            ctx.fillRect(0, 0, W, H);
+
+            const orb2X = W * (0.82 + 0.06 * Math.cos(t * 0.4));
+            const orb2Y = H * (0.78 + 0.07 * Math.sin(t * 0.5));
+            const r2 = Math.max(W, H) * 0.4;
+            const og2 = ctx.createRadialGradient(orb2X, orb2Y, 0, orb2X, orb2Y, r2);
+            og2.addColorStop(0, 'rgba(79, 70, 229, 0.30)');
+            og2.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = og2;
+            ctx.fillRect(0, 0, W, H);
+
+            // Subtle grid pattern
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+            ctx.lineWidth = 2;
+            const step = 90;
+            const shift = (t * 14) % step;
+            for (let x = -step + shift; x < W + step; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            for (let y = -step + shift; y < H + step; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function hexAlpha(hex, alpha) {
+            const clean = hex.replace('#', '');
+            const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+            return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+        }
+
+        function drawWrappedText(text, x, y, maxWidth, lineHeight, align = 'center') {
+            ctx.textAlign = align;
+            const rawLines = String(text || '').split('\n');
+            const out = [];
+            for (const raw of rawLines) {
+                const words = raw.split(/\s+/);
+                let line = '';
+                for (const w of words) {
+                    const test = line ? `${line} ${w}` : w;
+                    if (ctx.measureText(test).width > maxWidth && line) {
+                        out.push(line);
+                        line = w;
+                    } else {
+                        line = test;
+                    }
+                }
+                if (line) out.push(line);
+            }
+            out.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+            return out.length;
+        }
+
+        function drawBadge(text, centerX, y, accent, fontSize, align = 'center') {
+            if (!text) return;
+            ctx.save();
+            ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+            const tw = ctx.measureText(text.toUpperCase()).width;
+            const padX = fontSize * 1.15;
+            const bh = fontSize * 2.15;
+            const bw = tw + padX * 2;
+            const bx = align === 'left' ? centerX : centerX - bw / 2;
+
+            drawRoundRect(bx, y, bw, bh, bh / 2);
+            ctx.fillStyle = hexAlpha(accent || '#7c3aed', 0.25);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = hexAlpha(accent || '#a78bfa', 0.85);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text.toUpperCase(), bx + bw / 2, y + bh / 2 + 1);
+            ctx.restore();
+        }
+
+        function drawScreenshotCard(img, x, y, w, h, progress, zoomDir, accent) {
+            ctx.save();
+            // Soft outer glow/shadow
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+            ctx.shadowBlur = 46;
+            ctx.shadowOffsetY = 20;
+            drawRoundRect(x, y, w, h, 28);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            drawRoundRect(x, y, w, h, 28);
+            ctx.clip();
+
+            if (img) {
+                const iw = img.naturalWidth || img.width;
+                const ih = img.naturalHeight || img.height;
+                const scaleCover = Math.max(w / iw, h / ih);
+                const scaleContain = Math.min((w * 0.96) / iw, (h * 0.96) / ih);
+                const zoom = zoomDir > 0 ? 1 + progress * 0.06 : 1.06 - progress * 0.06;
+
+                // Ambient blurred cover backdrop so ultra-wide images fill cleanly with zero black bars
+                ctx.save();
+                ctx.filter = 'blur(26px) brightness(0.45) saturate(1.2)';
+                const bw = iw * scaleCover * 1.12;
+                const bh = ih * scaleCover * 1.12;
+                ctx.drawImage(img, x + (w - bw) / 2, y + (h - bh) / 2, bw, bh);
+                ctx.restore();
+
+                // Crisp main screenshot
+                const fw = iw * scaleContain * zoom;
+                const fh = ih * scaleContain * zoom;
+                ctx.drawImage(img, x + (w - fw) / 2, y + (h - fh) / 2, fw, fh);
+            } else {
+                ctx.fillStyle = '#1e1b4b';
+                ctx.fillRect(x, y, w, h);
+                ctx.fillStyle = '#a5b4fc';
+                ctx.font = '700 32px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Loading screenshot…', x + w / 2, y + h / 2);
+            }
+            ctx.restore();
+
+            // Crisp border highlight
+            ctx.save();
+            drawRoundRect(x, y, w, h, 28);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = hexAlpha(accent || '#ffffff', 0.45);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawFrameLogo(img, cx, cy, size, scale) {
+            const s = size * scale;
+            const x = cx - s / 2;
+            const y = cy - s / 2;
+            ctx.save();
+            ctx.shadowColor = 'rgba(124, 58, 237, 0.55)';
+            ctx.shadowBlur = 55;
+            drawRoundRect(x, y, s, s, s * 0.24);
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fill();
+            ctx.restore();
+
+            if (img) {
+                ctx.save();
+                drawRoundRect(x, y, s, s, s * 0.24);
+                ctx.clip();
+                ctx.drawImage(img, x, y, s, s);
+                ctx.restore();
+            }
+            ctx.save();
+            drawRoundRect(x, y, s, s, s * 0.24);
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function renderFrame(t) {
+            const W = canvas.width;
+            const H = canvas.height;
+            const isVertical = H > W;
+            const total = getTotalDuration();
+            const info = getSceneAtTime(t);
+            if (!info) {
+                drawBackground(t, '#7c3aed');
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 48px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Enable at least 1 scene', W / 2, H / 2);
+                return;
+            }
+
+            const { scene, localT, duration, index, count } = info;
+            const p = localT / duration;
+            const enter = easeOutCubic(Math.min(1, localT / 0.45));
+            const exit = localT > duration - 0.32 ? easeOutCubic((duration - localT) / 0.32) : 1;
+            const alpha = Math.max(0, Math.min(1, enter * exit));
+            const rise = (1 - enter) * 44;
+
+            drawBackground(t, scene.accent);
+
+            const img = getLoadedImage(scene.image);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            if (scene.type === 'hero') {
+                // Full-bleed deep navy hero background seamlessly matching hero_feature.jpg
+                const heroBg = ctx.createLinearGradient(0, 0, 0, H);
+                heroBg.addColorStop(0, '#011133');
+                heroBg.addColorStop(0.5, '#04235e');
+                heroBg.addColorStop(1, '#010f2c');
+                ctx.fillStyle = heroBg;
+                ctx.fillRect(0, 0, W, H);
+
+                if (img) {
+                    const iw = img.naturalWidth || img.width;
+                    const ih = img.naturalHeight || img.height;
+                    const zoom = 1 + p * 0.045;
+                    if (isVertical) {
+                        // BIG edge-to-edge graphic across the full width of the 9:16 screen
+                        const drawW = W * 1.02 * zoom;
+                        const drawH = (ih / iw) * drawW;
+                        const drawX = (W - drawW) / 2;
+                        const drawY = H * 0.56 - drawH / 2 + rise * 0.6;
+                        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+                        // Soft seamless top/bottom feather so headline & progress bar read cleanly
+                        const topFade = ctx.createLinearGradient(0, 0, 0, H * 0.34);
+                        topFade.addColorStop(0, '#011133');
+                        topFade.addColorStop(0.68, 'rgba(1, 17, 51, 0.85)');
+                        topFade.addColorStop(1, 'rgba(1, 17, 51, 0)');
+                        ctx.fillStyle = topFade;
+                        ctx.fillRect(0, 0, W, H * 0.34);
+
+                        const botFade = ctx.createLinearGradient(0, H * 0.78, 0, H);
+                        botFade.addColorStop(0, 'rgba(1, 15, 44, 0)');
+                        botFade.addColorStop(1, '#010f2c');
+                        ctx.fillStyle = botFade;
+                        ctx.fillRect(0, H * 0.78, W, H * 0.22);
+                    } else {
+                        // BIG seamless hero graphic filling almost the entire 16:9 canvas below headline
+                        const availH = H - 220;
+                        const scale = Math.min((W * 1.02) / iw, (availH * 1.18) / ih) * zoom;
+                        const drawW = iw * scale;
+                        const drawH = ih * scale;
+                        const drawX = (W - drawW) / 2;
+                        const drawY = 210 + (availH - drawH) / 2 + rise * 0.5;
+                        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+                        // Feather top/side edges seamlessly into the navy background
+                        const topFade = ctx.createLinearGradient(0, 0, 0, 290);
+                        topFade.addColorStop(0, '#011133');
+                        topFade.addColorStop(0.72, 'rgba(1, 17, 51, 0.88)');
+                        topFade.addColorStop(1, 'rgba(1, 17, 51, 0)');
+                        ctx.fillStyle = topFade;
+                        ctx.fillRect(0, 0, W, 290);
+
+                        const leftFade = ctx.createLinearGradient(0, 0, W * 0.26, 0);
+                        leftFade.addColorStop(0, '#011133');
+                        leftFade.addColorStop(1, 'rgba(1, 17, 51, 0)');
+                        ctx.fillStyle = leftFade;
+                        ctx.fillRect(0, 0, W * 0.26, H);
+
+                        const rightFade = ctx.createLinearGradient(W * 0.74, 0, W, 0);
+                        rightFade.addColorStop(0, 'rgba(1, 17, 51, 0)');
+                        rightFade.addColorStop(1, '#011133');
+                        ctx.fillStyle = rightFade;
+                        ctx.fillRect(W * 0.74, 0, W * 0.26, H);
+                    }
+                }
+
+                // ONLY Headline + Subtitle
+                ctx.save();
+                ctx.textBaseline = 'top';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+                ctx.shadowBlur = 24;
+                ctx.fillStyle = '#ffffff';
+                const titleSize = (isVertical ? 88 : 80) * (scene.titleScale ?? 1);
+                ctx.font = `900 ${titleSize}px Inter, sans-serif`;
+                const titleY = (isVertical ? 175 : 44) + rise * 0.5;
+                const lines = drawWrappedText(scene.title, W / 2, titleY, W * 0.9, titleSize * 1.08, 'center');
+
+                ctx.fillStyle = '#dbeafe';
+                const subSize = (isVertical ? 46 : 36) * (scene.subtitleScale ?? 1);
+                ctx.font = `700 ${subSize}px Inter, sans-serif`;
+                const subText = isVertical ? scene.subtitle : scene.subtitle.replace(/\n/g, ' ');
+                drawWrappedText(subText, W / 2, titleY + lines * titleSize * 1.08 + (isVertical ? 20 : 12), W * 0.88, subSize * 1.32, 'center');
+                ctx.restore();
+            } else if (scene.type === 'intro' || scene.type === 'outro') {
+                const logoSize = isVertical ? 280 : 215;
+                const logoY = isVertical ? H * 0.25 : H * 0.24;
+                const logoScale = 0.88 + 0.12 * enter + 0.03 * Math.sin(t * 2.2);
+                drawFrameLogo(img, W / 2, logoY, logoSize, logoScale);
+
+                drawBadge(scene.badge, W / 2, isVertical ? H * 0.37 : H * 0.40, scene.accent, (isVertical ? 25 : 19) * (scene.badgeScale ?? 1));
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textBaseline = 'top';
+                const titleSize = (isVertical ? 82 : 80) * (scene.titleScale ?? 1);
+                ctx.font = `900 ${titleSize}px Inter, sans-serif`;
+                const titleY = isVertical ? H * 0.435 + rise * 0.7 : H * 0.48 + rise * 0.7;
+                const lines = drawWrappedText(scene.title, W / 2, titleY, W * 0.88, titleSize * 1.1, 'center');
+
+                ctx.fillStyle = scene.type === 'outro' ? '#dbeafe' : '#ddd6fe';
+                const subSize = (isVertical ? 44 : 38) * (scene.subtitleScale ?? 1);
+                ctx.font = `700 ${subSize}px Inter, sans-serif`;
+                const subY = titleY + lines * titleSize * 1.1 + 26;
+                const subLines = drawWrappedText(scene.subtitle, W / 2, subY, W * 0.86, subSize * 1.38, 'center');
+
+                if (scene.type === 'outro') {
+                    if (scene.footerNote) {
+                        ctx.fillStyle = '#a7f3d0';
+                        ctx.font = `700 ${isVertical ? 30 : 26}px Inter, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.fillText(scene.footerNote, W / 2, subY + subLines * subSize * 1.38 + (isVertical ? 46 : 30));
+                    }
+                    const pillW = isVertical ? 640 : 540;
+                    const pillH = isVertical ? 96 : 80;
+                    const px = (W - pillW) / 2;
+                    const py = isVertical ? H * 0.76 : H * 0.825;
+                    drawRoundRect(px, py, pillW, pillH, pillH / 2);
+                    const ctaGrad = ctx.createLinearGradient(px, py, px + pillW, py);
+                    ctaGrad.addColorStop(0, '#2563eb');
+                    ctaGrad.addColorStop(1, '#10b981');
+                    ctx.fillStyle = ctaGrad;
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `900 ${isVertical ? 36 : 30}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('START FREE → LINK IN BIO', W / 2, py + pillH / 2 + 1);
+                }
+            } else if (isVertical) {
+                // 9:16 TikTok / Reels safe-zone layout
+                // Top brand pill
+                ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                ctx.font = '800 28px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText('POPSONGCHORDBOOK.COM', W / 2, 130);
+
+                drawBadge(scene.badge, W / 2, 200 + rise * 0.5, scene.accent, 25 * (scene.badgeScale ?? 1));
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textBaseline = 'top';
+                const titleSize = 78 * (scene.titleScale ?? 1);
+                ctx.font = `900 ${titleSize}px Inter, sans-serif`;
+                const lines = drawWrappedText(scene.title, W / 2, 290 + rise * 0.65, W * 0.86, titleSize * 1.07, 'center');
+
+                const subY = 290 + lines * titleSize * 1.07 + 22 + rise * 0.7;
+                const subSize = 34 * (scene.subtitleScale ?? 1);
+                ctx.fillStyle = '#e0e7ff';
+                ctx.font = `600 ${subSize}px Inter, sans-serif`;
+                drawWrappedText(scene.subtitle, W / 2, subY, W * 0.84, subSize * 1.35, 'center');
+
+                // Screenshot card in the middle-bottom safe area (above TikTok/Reels bottom UI)
+                const cardX = 64;
+                const cardY = 665 + rise * 0.9;
+                const cardW = W - 128;
+                const cardH = 920;
+                drawScreenshotCard(img, cardX, cardY, cardW, cardH, p, scene.zoomDir, scene.accent);
+
+                // Scene counter
+                ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                ctx.font = '700 24px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${index + 1} / ${count}`, W / 2, 1625);
+            } else {
+                // 16:9 YouTube widescreen layout: crisp copy on left, hero screenshot card on right
+                const leftX = 96;
+                const copyW = 620;
+
+                // Small brand header
+                const miniLogo = getLoadedImage('logo.png');
+                if (miniLogo) {
+                    ctx.save();
+                    drawRoundRect(leftX, 66, 52, 52, 13);
+                    ctx.clip();
+                    ctx.drawImage(miniLogo, leftX, 66, 52, 52);
+                    ctx.restore();
+                }
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.font = '800 26px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('PopSongChordBook.com', leftX + 68, 92);
+
+                drawBadge(scene.badge, leftX, 270 + rise * 0.45, scene.accent, 20 * (scene.badgeScale ?? 1), 'left');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textBaseline = 'top';
+                const titleSize = 72 * (scene.titleScale ?? 1);
+                ctx.font = `900 ${titleSize}px Inter, sans-serif`;
+                const lines = drawWrappedText(scene.title, leftX, 345 + rise * 0.65, copyW, titleSize * 1.09, 'left');
+
+                const subSize = 30 * (scene.subtitleScale ?? 1);
+                ctx.fillStyle = '#e0e7ff';
+                ctx.font = `600 ${subSize}px Inter, sans-serif`;
+                drawWrappedText(scene.subtitle, leftX, 345 + lines * titleSize * 1.09 + 28 + rise * 0.75, copyW, subSize * 1.43, 'left');
+
+                // Right hero screenshot card
+                const cardX = 760;
+                const cardY = 140 + rise * 0.7;
+                const cardW = W - cardX - 84;
+                const cardH = H - 280;
+                drawScreenshotCard(img, cardX, cardY, cardW, cardH, p, scene.zoomDir, scene.accent);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                ctx.font = '700 22px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`Feature ${index + 1} / ${count}`, leftX, H - 96);
+            }
+
+            ctx.restore();
+
+            // Subtle progress bar along the very bottom (safe on both 9:16 and 16:9)
+            const barMargin = isVertical ? 80 : 96;
+            const barY = isVertical ? H - 210 : H - 46;
+            const barW = W - barMargin * 2;
+            const overall = total > 0 ? Math.min(1, t / total) : 0;
+            ctx.fillStyle = 'rgba(255,255,255,0.16)';
+            drawRoundRect(barMargin, barY, barW, 8, 4);
+            ctx.fill();
+            ctx.fillStyle = scene.accent || '#a78bfa';
+            drawRoundRect(barMargin, barY, Math.max(8, barW * overall), 8, 4);
+            ctx.fill();
+        }
+
+        function formatTime(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        function getMusicBaseVolume() {
+            return Math.max(0, Math.min(1, Number(document.getElementById('musicVolume').value) / 100));
+        }
+
+        function getEffectiveMusicGain(videoElapsed, totalDuration) {
+            const base = getMusicBaseVolume();
+            const fadeOut = document.getElementById('musicFadeOut')?.checked;
+            if (!fadeOut || totalDuration <= 0) return base;
+            const remaining = totalDuration - videoElapsed;
+            if (remaining <= 2.0) return base * Math.max(0, remaining / 2.0);
+            if (videoElapsed < 0.35) return base * Math.max(0, videoElapsed / 0.35);
+            return base;
+        }
+
+        function applyCurrentMusicVolume(videoElapsed = elapsed, totalDuration = getTotalDuration()) {
+            const gain = isPlaying ? getEffectiveMusicGain(videoElapsed, totalDuration) : getMusicBaseVolume();
+            if (audioGainNode && audioCtx) {
+                audioGainNode.gain.setTargetAtTime(gain, audioCtx.currentTime, 0.04);
+                bgAudio.volume = 1;
+            } else {
+                bgAudio.volume = gain;
+            }
+        }
+
+        function updateAudioFragmentUI() {
+            const panel = document.getElementById('audioFragmentPanel');
+            const slider = document.getElementById('musicStartSlider');
+            const numInput = document.getElementById('musicStartInput');
+            const startLbl = document.getElementById('musicStartLabel');
+            const rangeLbl = document.getElementById('musicRangeLabel');
+            if (!bgAudio.src) {
+                panel.style.display = 'none';
+                return;
+            }
+            panel.style.display = 'flex';
+            const dur = Number.isFinite(bgAudio.duration) ? bgAudio.duration : 0;
+            const maxStart = Math.max(0, dur - 0.5);
+            musicStartSec = Math.max(0, Math.min(musicStartSec, maxStart));
+            slider.max = maxStart.toFixed(1);
+            slider.value = musicStartSec.toFixed(1);
+            numInput.max = maxStart.toFixed(1);
+            numInput.value = musicStartSec.toFixed(1);
+            startLbl.textContent = formatTime(musicStartSec);
+            const videoDur = getTotalDuration();
+            const fragEnd = dur > 0 ? Math.min(dur, musicStartSec + videoDur) : musicStartSec + videoDur;
+            rangeLbl.textContent = dur > 0
+                ? `→ ${formatTime(fragEnd)} (of ${formatTime(dur)})`
+                : `→ ${formatTime(fragEnd)}`;
+        }
+
+        function stopAudioPreview() {
+            if (!isPreviewingAudio) return;
+            isPreviewingAudio = false;
+            if (previewTimer) {
+                clearInterval(previewTimer);
+                previewTimer = null;
+            }
+            bgAudio.pause();
+            const btn = document.getElementById('previewFragmentBtn');
+            if (btn) btn.textContent = '▶ Preview';
+        }
+
+        function updateUI() {
+            const total = getTotalDuration();
+            document.getElementById('timeReadout').textContent = `${formatTime(elapsed)} / ${formatTime(total)}`;
+            document.getElementById('totalDurationBadge').textContent = `${total.toFixed(1).replace(/\.0$/, '')}s total`;
+            document.getElementById('scrubber').value = total > 0 ? Math.round((elapsed / total) * 1000) : 0;
+            document.getElementById('playPauseBtn').textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+            if (bgAudio.src) updateAudioFragmentUI();
+        }
+
+        function duplicateScene(idx) {
+            const src = scenes[idx];
+            if (!src) return;
+            const copy = {
+                ...src,
+                id: `${src.id}-copy-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                imageHistory: Array.isArray(src.imageHistory) ? [...src.imageHistory] : []
+            };
+            scenes.splice(idx + 1, 0, copy);
+            selectedSceneIdx = idx + 1;
+            syncEditorFields();
+            renderScenesList();
+            const activeRow = document.querySelector('#scenesList .scene-item.active');
+            if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+            if (copy.enabled) {
+                jumpToScene(selectedSceneIdx);
+            } else {
+                renderFrame(elapsed);
+            }
+        }
+
+        let draggedSceneIdx = null;
+        let dragDropTargetIdx = null;
+        let dragDropAfter = false;
+
+        function clearSceneDragStyles() {
+            document.querySelectorAll('#scenesList .scene-item').forEach(el => {
+                el.classList.remove('dragging', 'drag-over-before', 'drag-over-after');
+            });
+        }
+
+        function moveScene(fromIdx, targetIdx, placeAfter) {
+            if (fromIdx === null || fromIdx < 0 || fromIdx >= scenes.length) return;
+            if (targetIdx === null || targetIdx < 0 || targetIdx >= scenes.length) return;
+            const rawInsert = placeAfter ? targetIdx + 1 : targetIdx;
+            const insertAt = rawInsert > fromIdx ? rawInsert - 1 : rawInsert;
+            if (insertAt === fromIdx) return;
+            const selectedScene = scenes[selectedSceneIdx];
+            const [moved] = scenes.splice(fromIdx, 1);
+            scenes.splice(insertAt, 0, moved);
+            const newSelectedIdx = scenes.indexOf(selectedScene);
+            if (newSelectedIdx !== -1) selectedSceneIdx = newSelectedIdx;
+            syncEditorFields();
+            renderScenesList();
+            renderFrame(elapsed);
+        }
+
+        function renderScenesList() {
+            const list = document.getElementById('scenesList');
+            list.innerHTML = '';
+            scenes.forEach((s, idx) => {
+                const row = document.createElement('div');
+                row.className = `scene-item ${idx === selectedSceneIdx ? 'active' : ''} ${!s.enabled ? 'disabled' : ''}`;
+                row.draggable = true;
+                row.title = 'Click to select, drag to reorder';
+
+                row.addEventListener('dragstart', (e) => {
+                    if (e.target.closest('button, input')) {
+                        e.preventDefault();
+                        return;
+                    }
+                    draggedSceneIdx = idx;
+                    dragDropTargetIdx = null;
+                    row.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(idx));
+                });
+
+                row.addEventListener('dragover', (e) => {
+                    if (draggedSceneIdx === null) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+
+                    // Auto-scroll the scenes list when dragging near top/bottom edges
+                    const listRect = list.getBoundingClientRect();
+                    if (e.clientY < listRect.top + 36) list.scrollTop -= 8;
+                    else if (e.clientY > listRect.bottom - 36) list.scrollTop += 8;
+
+                    const rect = row.getBoundingClientRect();
+                    const after = e.clientY >= rect.top + rect.height / 2;
+                    if (dragDropTargetIdx !== idx || dragDropAfter !== after) {
+                        document.querySelectorAll('#scenesList .scene-item').forEach(el => {
+                            el.classList.remove('drag-over-before', 'drag-over-after');
+                        });
+                        dragDropTargetIdx = idx;
+                        dragDropAfter = after;
+                        if (idx !== draggedSceneIdx) {
+                            row.classList.add(after ? 'drag-over-after' : 'drag-over-before');
+                        }
+                    }
+                });
+
+                row.addEventListener('drop', (e) => {
+                    if (draggedSceneIdx === null) return;
+                    e.preventDefault();
+                    const fromIdx = draggedSceneIdx;
+                    const rect = row.getBoundingClientRect();
+                    const after = e.clientY >= rect.top + rect.height / 2;
+                    draggedSceneIdx = null;
+                    dragDropTargetIdx = null;
+                    clearSceneDragStyles();
+                    moveScene(fromIdx, idx, after);
+                });
+
+                row.addEventListener('dragend', () => {
+                    draggedSceneIdx = null;
+                    dragDropTargetIdx = null;
+                    clearSceneDragStyles();
+                });
+
+                const handle = document.createElement('span');
+                handle.className = 'drag-handle';
+                handle.textContent = '⋮⋮';
+                handle.title = 'Drag to reorder';
+                handle.setAttribute('aria-hidden', 'true');
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = s.enabled;
+                cb.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    s.enabled = cb.checked;
+                    renderScenesList();
+                    updateUI();
+                    renderFrame(elapsed);
+                });
+                const meta = document.createElement('div');
+                meta.className = 'scene-meta';
+                meta.innerHTML = `<strong>${idx + 1}. ${s.title.replace(/\n/g, ' ')}</strong><span>${s.badge} • ${s.duration}s</span>`;
+                const dupBtn = document.createElement('button');
+                dupBtn.type = 'button';
+                dupBtn.className = 'scene-action-btn';
+                dupBtn.title = 'Duplicate scene';
+                dupBtn.setAttribute('aria-label', `Duplicate scene ${idx + 1}`);
+                dupBtn.textContent = '⧉';
+                dupBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    duplicateScene(idx);
+                });
+                row.appendChild(handle);
+                row.appendChild(cb);
+                row.appendChild(meta);
+                row.appendChild(dupBtn);
+                row.addEventListener('click', () => {
+                    selectedSceneIdx = idx;
+                    jumpToScene(idx);
+                    syncEditorFields();
+                    renderScenesList();
+                });
+                list.appendChild(row);
+            });
+            updateUI();
+        }
+
+        const FONT_SCALE_MIN = 0.5;
+        const FONT_SCALE_MAX = 2.0;
+        const SCALE_KEY_MAP = {
+            badge: 'badgeScale',
+            title: 'titleScale',
+            subtitle: 'subtitleScale'
+        };
+
+        function syncFontSizeControls(s) {
+            if (!s) return;
+            const badgeDisabled = s.type === 'hero';
+            Object.entries(SCALE_KEY_MAP).forEach(([target, key]) => {
+                const val = Math.round((s[key] ?? 1) * 10) / 10;
+                const el = document.getElementById(`${target}SizeVal`);
+                if (el) el.textContent = `${Math.round(val * 100)}%`;
+                document.querySelectorAll(`.size-btn[data-size-target="${target}"]`).forEach(btn => {
+                    const delta = parseFloat(btn.dataset.delta);
+                    const atLimit = delta < 0 ? val <= FONT_SCALE_MIN : val >= FONT_SCALE_MAX;
+                    btn.disabled = (target === 'badge' && badgeDisabled) || atLimit;
+                });
+            });
+        }
+
+        function syncUndoImgBtn(s) {
+            const btn = document.getElementById('undoImgBtn');
+            if (!btn) return;
+            const count = s && Array.isArray(s.imageHistory) ? s.imageHistory.length : 0;
+            btn.disabled = count === 0;
+            btn.title = count > 0 ? `Restore previous screenshot (${count} step${count === 1 ? '' : 's'})` : 'No previous screenshot to restore';
+        }
+
+        function syncEditorFields() {
+            const s = scenes[selectedSceneIdx];
+            if (!s) return;
+            document.getElementById('selectedSceneNum').textContent = `#${selectedSceneIdx + 1}`;
+            document.getElementById('editBadge').value = s.badge || '';
+            document.getElementById('editTitle').value = s.title || '';
+            document.getElementById('editSubtitle').value = s.subtitle || '';
+            document.getElementById('editDuration').value = s.duration || 3;
+            syncFontSizeControls(s);
+            syncUndoImgBtn(s);
+        }
+
+        function jumpToScene(rawIdx) {
+            let cursor = 0;
+            for (let i = 0; i < scenes.length; i++) {
+                if (i === rawIdx) {
+                    elapsed = cursor + 0.5;
+                    renderFrame(elapsed);
+                    updateUI();
+                    return;
+                }
+                if (scenes[i].enabled) cursor += Math.max(1.5, Number(scenes[i].duration) || 3);
+            }
+        }
+
+        function tick(ts) {
+            if (!isPlaying) return;
+            if (lastFrameTs === null) lastFrameTs = ts;
+            const dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
+            lastFrameTs = ts;
+            elapsed += dt;
+            const total = getTotalDuration();
+            if (elapsed >= total) {
+                elapsed = total;
+                renderFrame(elapsed);
+                updateUI();
+                if (isExporting) {
+                    stopExport();
+                } else {
+                    pausePlayback();
+                }
+                return;
+            }
+            if (bgAudio.src && !bgAudio.paused) {
+                const targetAudioTime = musicStartSec + elapsed;
+                if (Number.isFinite(bgAudio.duration) && targetAudioTime >= bgAudio.duration) {
+                    bgAudio.pause();
+                } else {
+                    applyCurrentMusicVolume(elapsed, total);
+                }
+            }
+            renderFrame(elapsed);
+            updateUI();
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function startPlayback() {
+            stopAudioPreview();
+            if (elapsed >= getTotalDuration()) elapsed = 0;
+            isPlaying = true;
+            lastFrameTs = null;
+            if (bgAudio.src) {
+                try {
+                    const target = musicStartSec + elapsed;
+                    if (!Number.isFinite(bgAudio.duration) || target < bgAudio.duration) {
+                        bgAudio.currentTime = target;
+                        applyCurrentMusicVolume(elapsed, getTotalDuration());
+                        bgAudio.play().catch(() => {});
+                    }
+                } catch (e) {}
+            }
+            updateUI();
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function pausePlayback() {
+            isPlaying = false;
+            lastFrameTs = null;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = null;
+            if (bgAudio.src) bgAudio.pause();
+            updateUI();
+        }
+
+        async function startExport() {
+            if (isExporting) return;
+            if (location.protocol === 'file:') {
+                alert('Open this studio via http://localhost:8080/promo/ (run start_server_8080.ps1) so your browser allows video export.');
+                return;
+            }
+            if (typeof MediaRecorder === 'undefined') {
+                alert('Your browser does not support MediaRecorder. Please use Chrome or Edge.');
+                return;
+            }
+
+            pausePlayback();
+            elapsed = 0;
+            renderFrame(0);
+
+            const videoStream = canvas.captureStream(30);
+            let combinedStream = videoStream;
+
+            if (bgAudio.src) {
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        audioSourceNode = audioCtx.createMediaElementSource(bgAudio);
+                        audioGainNode = audioCtx.createGain();
+                        audioDestNode = audioCtx.createMediaStreamDestination();
+                        audioSourceNode.connect(audioGainNode);
+                        audioGainNode.connect(audioDestNode);
+                        audioGainNode.connect(audioCtx.destination);
+                    }
+                    if (audioCtx.state === 'suspended') await audioCtx.resume();
+                    combinedStream = new MediaStream([
+                        ...videoStream.getVideoTracks(),
+                        ...audioDestNode.stream.getAudioTracks()
+                    ]);
+                } catch (err) {
+                    console.warn('Could not mix background audio:', err);
+                }
+            }
+
+            const mimeOptions = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm;codecs=vp9',
+                'video/webm'
+            ];
+            const mimeType = mimeOptions.find(m => MediaRecorder.isTypeSupported(m)) || '';
+            recordedChunks = [];
+
+            try {
+                mediaRecorder = new MediaRecorder(combinedStream, {
+                    ...(mimeType ? { mimeType } : {}),
+                    videoBitsPerSecond: 6000000
+                });
+            } catch (e) {
+                alert('Could not start video recorder: ' + e.message);
+                return;
+            }
+
+            mediaRecorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+            };
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const preset = PRESETS[currentPresetKey];
+                a.download = `PopSongChordBook-${preset.label}-${preset.width}x${preset.height}.webm`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                statusNote.innerHTML = `✅ Export complete! Downloaded <strong>${a.download}</strong> (${(blob.size / (1024 * 1024)).toFixed(1)} MB). Upload directly to YouTube, or drop into CapCut / Canva for MP4 + trending audio.`;
+            };
+
+            isExporting = true;
+            document.getElementById('recordBanner').classList.add('active');
+            document.getElementById('exportBtn').style.display = 'none';
+            document.getElementById('stopExportBtn').style.display = 'inline-flex';
+            statusNote.innerHTML = '⏺ Recording real-time at full native HD resolution… keep this tab visible until it finishes!';
+
+            mediaRecorder.start(250);
+            startPlayback();
+        }
+
+        function stopExport() {
+            if (!isExporting) return;
+            isExporting = false;
+            pausePlayback();
+            document.getElementById('recordBanner').classList.remove('active');
+            document.getElementById('exportBtn').style.display = 'inline-flex';
+            document.getElementById('stopExportBtn').style.display = 'none';
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        // Controls
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pausePlayback();
+                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentPresetKey = btn.dataset.preset;
+                cloneScenesForPreset(currentPresetKey);
+                renderScenesList();
+                syncEditorFields();
+                renderFrame(elapsed);
+            });
+        });
+
+        document.getElementById('playPauseBtn').addEventListener('click', () => {
+            if (isPlaying) pausePlayback();
+            else startPlayback();
+        });
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            elapsed = 0;
+            if (bgAudio.src) bgAudio.currentTime = Math.min(musicStartSec, Number.isFinite(bgAudio.duration) ? bgAudio.duration : musicStartSec);
+            renderFrame(0);
+            updateUI();
+        });
+        document.getElementById('prevSceneBtn').addEventListener('click', () => {
+            selectedSceneIdx = Math.max(0, selectedSceneIdx - 1);
+            jumpToScene(selectedSceneIdx);
+            syncEditorFields();
+            renderScenesList();
+        });
+        document.getElementById('nextSceneBtn').addEventListener('click', () => {
+            selectedSceneIdx = Math.min(scenes.length - 1, selectedSceneIdx + 1);
+            jumpToScene(selectedSceneIdx);
+            syncEditorFields();
+            renderScenesList();
+        });
+        document.getElementById('scrubber').addEventListener('input', (e) => {
+            const total = getTotalDuration();
+            elapsed = (Number(e.target.value) / 1000) * total;
+            if (bgAudio.src && isFinite(bgAudio.duration)) {
+                bgAudio.currentTime = Math.min(musicStartSec + elapsed, bgAudio.duration);
+            }
+            renderFrame(elapsed);
+            updateUI();
+        });
+        document.getElementById('exportBtn').addEventListener('click', startExport);
+        document.getElementById('stopExportBtn').addEventListener('click', stopExport);
+        document.getElementById('duplicateSceneBtn').addEventListener('click', () => duplicateScene(selectedSceneIdx));
+
+        // Live scene editing
+        ['editBadge', 'editTitle', 'editSubtitle', 'editDuration'].forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                const s = scenes[selectedSceneIdx];
+                if (!s) return;
+                if (id === 'editBadge') s.badge = e.target.value;
+                if (id === 'editTitle') s.title = e.target.value;
+                if (id === 'editSubtitle') s.subtitle = e.target.value;
+                if (id === 'editDuration') s.duration = Math.max(1.5, Math.min(15, parseFloat(e.target.value) || 3));
+                renderScenesList();
+                renderFrame(elapsed);
+            });
+        });
+
+        document.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const s = scenes[selectedSceneIdx];
+                if (!s) return;
+                const target = btn.dataset.sizeTarget;
+                const key = SCALE_KEY_MAP[target];
+                const delta = parseFloat(btn.dataset.delta);
+                if (!key || !Number.isFinite(delta)) return;
+                const current = s[key] ?? 1;
+                const next = Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, Math.round((current + delta) * 10) / 10));
+                s[key] = next;
+                syncFontSizeControls(s);
+                renderFrame(elapsed);
+            });
+        });
+
+        document.querySelectorAll('[data-size-reset]').forEach(el => {
+            el.addEventListener('click', () => {
+                const s = scenes[selectedSceneIdx];
+                if (!s) return;
+                const key = SCALE_KEY_MAP[el.dataset.sizeReset];
+                if (!key) return;
+                s[key] = 1;
+                syncFontSizeControls(s);
+                renderFrame(elapsed);
+            });
+        });
+
+        document.getElementById('replaceImgInput').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            const targetScene = scenes[selectedSceneIdx];
+            if (!targetScene) return;
+            const url = URL.createObjectURL(file);
+            const img = await preloadImage(url);
+            const wrapper = imageCache.get(url);
+            if (wrapper) {
+                wrapper._loaded = true;
+                wrapper._img = img;
+            }
+            if (!Array.isArray(targetScene.imageHistory)) targetScene.imageHistory = [];
+            if (targetScene.image) targetScene.imageHistory.push(targetScene.image);
+            targetScene.image = url;
+            syncUndoImgBtn(scenes[selectedSceneIdx]);
+            renderFrame(elapsed);
+        });
+
+        document.getElementById('undoImgBtn').addEventListener('click', () => {
+            const s = scenes[selectedSceneIdx];
+            if (!s || !Array.isArray(s.imageHistory) || s.imageHistory.length === 0) return;
+            s.image = s.imageHistory.pop();
+            syncUndoImgBtn(s);
+            renderFrame(elapsed);
+        });
+
+        bgAudio.addEventListener('loadedmetadata', () => {
+            musicStartSec = 0;
+            updateAudioFragmentUI();
+        });
+
+        document.getElementById('musicInput').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            stopAudioPreview();
+            musicStartSec = 0;
+            bgAudio.src = URL.createObjectURL(file);
+            applyCurrentMusicVolume();
+            document.getElementById('audioName').textContent = file.name.slice(0, 22);
+            document.getElementById('clearMusicBtn').style.display = 'inline-flex';
+            updateAudioFragmentUI();
+        });
+        document.getElementById('clearMusicBtn').addEventListener('click', () => {
+            stopAudioPreview();
+            bgAudio.pause();
+            bgAudio.removeAttribute('src');
+            musicStartSec = 0;
+            document.getElementById('musicInput').value = '';
+            document.getElementById('audioName').textContent = 'None';
+            document.getElementById('clearMusicBtn').style.display = 'none';
+            updateAudioFragmentUI();
+        });
+        document.getElementById('musicVolume').addEventListener('input', (e) => {
+            document.getElementById('musicVolumeVal').textContent = `${e.target.value}%`;
+            applyCurrentMusicVolume();
+        });
+        const setMusicStart = (val) => {
+            const dur = Number.isFinite(bgAudio.duration) ? bgAudio.duration : 0;
+            const maxStart = Math.max(0, dur - 0.5);
+            musicStartSec = Math.max(0, Math.min(parseFloat(val) || 0, maxStart));
+            updateAudioFragmentUI();
+            if (isPreviewingAudio || isPlaying) {
+                bgAudio.currentTime = musicStartSec + (isPlaying ? elapsed : 0);
+            }
+        };
+        document.getElementById('musicStartSlider').addEventListener('input', (e) => setMusicStart(e.target.value));
+        document.getElementById('musicStartInput').addEventListener('change', (e) => setMusicStart(e.target.value));
+        document.getElementById('previewFragmentBtn').addEventListener('click', () => {
+            if (isPreviewingAudio) {
+                stopAudioPreview();
+                return;
+            }
+            if (!bgAudio.src) return;
+            pausePlayback();
+            isPreviewingAudio = true;
+            const btn = document.getElementById('previewFragmentBtn');
+            btn.textContent = '⏹ Stop';
+            bgAudio.currentTime = musicStartSec;
+            applyCurrentMusicVolume(0, getTotalDuration());
+            bgAudio.play().catch(() => stopAudioPreview());
+            const previewEnd = Math.min(
+                Number.isFinite(bgAudio.duration) ? bgAudio.duration : Infinity,
+                musicStartSec + getTotalDuration()
+            );
+            previewTimer = setInterval(() => {
+                if (!isPreviewingAudio || bgAudio.paused || bgAudio.currentTime >= previewEnd) {
+                    stopAudioPreview();
+                }
+            }, 150);
+        });
+
+        const SAVED_DESIGNS_KEY = 'pscb_promo_saved_designs_v1';
+        let activeDesignName = null;
+        let designStatusTimer = null;
+        const blobDataUrlCache = new Map();
+
+        function showDesignStatus(msg, isWarn = false) {
+            const el = document.getElementById('designStatusMsg');
+            if (!el) return;
+            el.textContent = msg || '';
+            el.classList.toggle('warn', isWarn);
+            if (designStatusTimer) clearTimeout(designStatusTimer);
+            if (msg) {
+                designStatusTimer = setTimeout(() => {
+                    el.textContent = '';
+                    el.classList.remove('warn');
+                }, 4500);
+            }
+        }
+
+        function readSavedDesigns() {
+            try {
+                const raw = localStorage.getItem(SAVED_DESIGNS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeSavedDesigns(list) {
+            localStorage.setItem(SAVED_DESIGNS_KEY, JSON.stringify(list));
+        }
+
+        function imageSrcToDataUrl(src) {
+            if (!src || !src.startsWith('blob:')) return Promise.resolve(src);
+            if (blobDataUrlCache.has(src)) return Promise.resolve(blobDataUrlCache.get(src));
+            return new Promise((resolve) => {
+                const img = getLoadedImage(src);
+                if (!img) {
+                    resolve(null);
+                    return;
+                }
+                try {
+                    const maxDim = 1280;
+                    const iw = img.naturalWidth || img.width;
+                    const ih = img.naturalHeight || img.height;
+                    const scale = Math.min(1, maxDim / Math.max(iw, ih));
+                    const off = document.createElement('canvas');
+                    off.width = Math.max(1, Math.round(iw * scale));
+                    off.height = Math.max(1, Math.round(ih * scale));
+                    off.getContext('2d').drawImage(img, 0, 0, off.width, off.height);
+                    const dataUrl = off.toDataURL('image/jpeg', 0.82);
+                    blobDataUrlCache.set(src, dataUrl);
+                    resolve(dataUrl);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function serializeCurrentDesign(name, includeUploadedImages = true) {
+            const serializedScenes = await Promise.all(scenes.map(async (s) => {
+                let savedImage = s.image;
+                if (s.image && s.image.startsWith('blob:')) {
+                    if (includeUploadedImages) {
+                        savedImage = (await imageSrcToDataUrl(s.image)) || s.defaultImage || s.image;
+                    } else {
+                        savedImage = s.defaultImage || s.image;
+                    }
+                }
+                return {
+                    id: s.id,
+                    type: s.type,
+                    enabled: !!s.enabled,
+                    badge: s.badge || '',
+                    title: s.title || '',
+                    subtitle: s.subtitle || '',
+                    footerNote: s.footerNote,
+                    accent: s.accent,
+                    duration: Math.max(1.5, Number(s.duration) || 3),
+                    zoomDir: s.zoomDir ?? 1,
+                    badgeScale: s.badgeScale ?? 1,
+                    titleScale: s.titleScale ?? 1,
+                    subtitleScale: s.subtitleScale ?? 1,
+                    image: savedImage,
+                    defaultImage: s.defaultImage || (s.image && !s.image.startsWith('blob:') ? s.image : undefined)
+                };
+            }));
+
+            return {
+                name,
+                savedAt: new Date().toISOString(),
+                presetKey: currentPresetKey,
+                selectedSceneIdx,
+                musicVolume: Number(document.getElementById('musicVolume').value),
+                musicFadeOut: !!document.getElementById('musicFadeOut')?.checked,
+                musicStartSec: Number(musicStartSec) || 0,
+                scenes: serializedScenes
+            };
+        }
+
+        async function saveDesign(rawName, forceOverwrite = false) {
+            const name = String(rawName || '').trim();
+            if (!name) {
+                showDesignStatus('Enter a name for your design first.', true);
+                document.getElementById('designNameInput')?.focus();
+                return;
+            }
+            const designs = readSavedDesigns();
+            const existingIdx = designs.findIndex(d => d.name.toLowerCase() === name.toLowerCase());
+            if (existingIdx !== -1 && !forceOverwrite) {
+                if (!confirm(`Overwrite saved design "${designs[existingIdx].name}"?`)) return;
+            }
+
+            let omittedImages = false;
+            let entry = await serializeCurrentDesign(name, true);
+            const saveIntoList = (item) => {
+                const copy = [...designs];
+                if (existingIdx !== -1) copy[existingIdx] = item;
+                else copy.unshift(item);
+                writeSavedDesigns(copy);
+            };
+
+            try {
+                saveIntoList(entry);
+            } catch (err) {
+                // Storage quota exceeded — retry without embedded custom uploads
+                omittedImages = true;
+                entry = await serializeCurrentDesign(name, false);
+                try {
+                    saveIntoList(entry);
+                } catch (err2) {
+                    showDesignStatus('Could not save: browser storage is full.', true);
+                    return;
+                }
+            }
+
+            activeDesignName = entry.name;
+            document.getElementById('designNameInput').value = entry.name;
+            renderSavedDesignsList();
+            showDesignStatus(
+                omittedImages
+                    ? `Saved "${entry.name}" (custom uploaded images omitted due to storage limit).`
+                    : `Saved "${entry.name}".`,
+                omittedImages
+            );
+        }
+
+        async function loadDesign(design) {
+            if (!design || !Array.isArray(design.scenes) || design.scenes.length === 0) return;
+            pausePlayback();
+            stopAudioPreview();
+
+            const presetKey = PRESETS[design.presetKey] ? design.presetKey : 'tiktok30';
+            currentPresetKey = presetKey;
+            const preset = PRESETS[presetKey];
+            document.querySelectorAll('.preset-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.preset === presetKey);
+            });
+            canvas.width = preset.width;
+            canvas.height = preset.height;
+
+            scenes = design.scenes.map(s => ({
+                ...s,
+                enabled: !!s.enabled,
+                duration: Math.max(1.5, Number(s.duration) || 3),
+                badgeScale: s.badgeScale ?? 1,
+                titleScale: s.titleScale ?? 1,
+                subtitleScale: s.subtitleScale ?? 1,
+                defaultImage: s.defaultImage || (s.image && !s.image.startsWith('blob:') && !s.image.startsWith('data:') ? s.image : undefined),
+                imageHistory: []
+            }));
+
+            // Ensure any saved data-URL or custom images are loaded before drawing
+            await Promise.all(scenes.map(async (s) => {
+                if (!s.image || getLoadedImage(s.image)) return;
+                if (s.image.startsWith('blob:') && s.defaultImage) {
+                    s.image = s.defaultImage;
+                }
+                const img = await preloadImage(s.image);
+                const wrapper = imageCache.get(s.image);
+                if (wrapper) {
+                    wrapper._loaded = true;
+                    wrapper._img = img;
+                }
+            }));
+
+            if (Number.isFinite(design.musicVolume)) {
+                const vol = Math.max(0, Math.min(100, Math.round(design.musicVolume)));
+                document.getElementById('musicVolume').value = vol;
+                document.getElementById('musicVolumeVal').textContent = `${vol}%`;
+            }
+            const fadeEl = document.getElementById('musicFadeOut');
+            if (fadeEl && typeof design.musicFadeOut === 'boolean') {
+                fadeEl.checked = design.musicFadeOut;
+            }
+            if (Number.isFinite(design.musicStartSec)) {
+                musicStartSec = Math.max(0, design.musicStartSec);
+            }
+            applyCurrentMusicVolume();
+            if (bgAudio.src) updateAudioFragmentUI();
+
+            selectedSceneIdx = Math.max(0, Math.min(scenes.length - 1, Number(design.selectedSceneIdx) || 0));
+            elapsed = 0;
+            activeDesignName = design.name;
+            document.getElementById('designNameInput').value = design.name;
+            renderScenesList();
+            syncEditorFields();
+            renderFrame(0);
+            renderSavedDesignsList();
+            showDesignStatus(`Loaded "${design.name}".`);
+        }
+
+        function deleteDesign(name) {
+            if (!confirm(`Delete saved design "${name}"?`)) return;
+            const remaining = readSavedDesigns().filter(d => d.name !== name);
+            try {
+                writeSavedDesigns(remaining);
+            } catch (e) {
+                showDesignStatus('Could not update saved designs.', true);
+                return;
+            }
+            if (activeDesignName === name) activeDesignName = null;
+            renderSavedDesignsList();
+            showDesignStatus(`Deleted "${name}".`);
+        }
+
+        function renderSavedDesignsList() {
+            const list = document.getElementById('savedDesignsList');
+            const countEl = document.getElementById('savedDesignsCount');
+            if (!list || !countEl) return;
+            const designs = readSavedDesigns();
+            countEl.textContent = `${designs.length} saved`;
+            list.innerHTML = '';
+            if (designs.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'tiny-muted';
+                empty.textContent = 'No saved designs yet. Name your current setup and click Save.';
+                list.appendChild(empty);
+                return;
+            }
+            designs.forEach((d) => {
+                const row = document.createElement('div');
+                row.className = `design-item ${activeDesignName === d.name ? 'active' : ''}`;
+                row.title = `Click to load "${d.name}"`;
+
+                const meta = document.createElement('div');
+                meta.className = 'design-meta';
+                const title = document.createElement('strong');
+                title.textContent = d.name;
+                const sub = document.createElement('span');
+                const activeCount = Array.isArray(d.scenes) ? d.scenes.filter(s => s.enabled).length : 0;
+                const totalSec = Array.isArray(d.scenes)
+                    ? d.scenes.filter(s => s.enabled).reduce((acc, s) => acc + (Number(s.duration) || 3), 0)
+                    : 0;
+                const ratio = d.presetKey === 'youtubeFull' ? '16:9' : '9:16';
+                sub.textContent = `${ratio} • ${activeCount} scenes • ${totalSec.toFixed(1).replace(/\.0$/, '')}s`;
+                meta.appendChild(title);
+                meta.appendChild(sub);
+
+                const updateBtn = document.createElement('button');
+                updateBtn.type = 'button';
+                updateBtn.className = 'scene-action-btn';
+                updateBtn.title = `Update "${d.name}" with current settings`;
+                updateBtn.setAttribute('aria-label', `Update design ${d.name}`);
+                updateBtn.textContent = '↻';
+                updateBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    saveDesign(d.name, true);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'scene-action-btn danger';
+                delBtn.title = `Delete "${d.name}"`;
+                delBtn.setAttribute('aria-label', `Delete design ${d.name}`);
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteDesign(d.name);
+                });
+
+                row.appendChild(meta);
+                row.appendChild(updateBtn);
+                row.appendChild(delBtn);
+                row.addEventListener('click', () => loadDesign(d));
+                list.appendChild(row);
+            });
+        }
+
+        document.getElementById('saveDesignBtn').addEventListener('click', () => {
+            saveDesign(document.getElementById('designNameInput').value);
+        });
+        document.getElementById('designNameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveDesign(e.target.value);
+            }
+        });
+
+        cloneScenesForPreset('tiktok30');
+        renderScenesList();
+        syncEditorFields();
+        renderSavedDesignsList();
+        loadAllImages();
+    </script>
+</body>
+</html>
