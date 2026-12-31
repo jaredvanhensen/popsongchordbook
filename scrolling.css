@@ -8839,39 +8839,103 @@ body:not(.is-mobile-view) #songMapCircleOfFifthsBtn {
     pointer-events: none;
 }
 
-/* Tab Marker — the "TAB" pin on the timeline at startTime */
+/* Tab Marker — full-duration draggable & resizable "TAB Tube" on the timeline */
 .marker.tab-marker {
     top: 20% !important;
     bottom: auto !important;
-    width: 44px !important;
-    height: 28px !important;
-    margin-top: -14px !important;
-    margin-left: -22px !important;
-    background: #1d4ed8 !important;
+    height: 30px !important;
+    margin-top: -15px !important;
+    margin-left: 0 !important;
+    box-sizing: border-box !important;
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.92) 0%, rgba(29, 78, 216, 0.94) 100%) !important;
     border: 2px solid #93c5fd !important;
-    border-radius: 6px !important;
+    border-radius: 15px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     z-index: 160 !important;
-    box-shadow: 0 3px 8px rgba(29, 78, 216, 0.45) !important;
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
     pointer-events: auto !important;
     cursor: grab !important;
-    font-family: 'Courier New', Courier, monospace !important;
+    touch-action: none !important;
+    user-select: none !important;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
     font-size: 11px !important;
-    font-weight: 900 !important;
+    font-weight: 800 !important;
     color: #ffffff !important;
-    letter-spacing: -0.5px !important;
-    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.2px !important;
+    overflow: hidden;
+    transition: box-shadow 0.15s, border-color 0.15s;
 }
 
-.marker.tab-marker:hover {
-    transform: scale(1.12) !important;
-    box-shadow: 0 5px 14px rgba(29, 78, 216, 0.55) !important;
+.marker.tab-marker:hover,
+.marker.tab-marker.is-interacting {
+    border-color: #dbeafe !important;
+    box-shadow: 0 5px 16px rgba(29, 78, 216, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
 }
 
-.marker.tab-marker::after {
-    content: 'TAB';
+.marker.tab-marker.is-interacting {
+    z-index: 170 !important;
+}
+
+.tab-marker-label {
+    padding: 0 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    max-width: 100%;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+}
+
+.tab-resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ew-resize;
+    touch-action: none;
+    z-index: 2;
+    transition: background 0.15s;
+}
+
+.tab-resize-handle.left {
+    left: 0;
+}
+
+.tab-resize-handle.right {
+    right: 0;
+}
+
+.tab-resize-handle::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.65);
+    transition: background 0.15s, height 0.15s;
+}
+
+.tab-resize-handle:hover,
+.marker.tab-marker.is-resizing .tab-resize-handle {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.tab-resize-handle:hover::before {
+    background: #ffffff;
+    height: 18px;
+}
+
+.marker.tab-marker.is-compact .tab-marker-label {
+    padding: 0 11px;
+    font-size: 10px !important;
+}
+
+.marker.tab-marker.is-compact .tab-resize-handle {
+    width: 10px;
 }
 
 /* Tab View Popup — floating draggable window during playback */
@@ -8905,6 +8969,7 @@ body:not(.is-mobile-view) #songMapCircleOfFifthsBtn {
 .tab-popup-header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 8px 12px 8px 14px;
     background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
@@ -8912,6 +8977,16 @@ body:not(.is-mobile-view) #songMapCircleOfFifthsBtn {
     cursor: grab;
     user-select: none;
     border-radius: 10px 10px 0 0;
+}
+
+.tab-popup-bars-input:focus {
+    background: #ffffff !important;
+    border-color: #1d4ed8 !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.tab-popup-edit-btn:hover {
+    background: #1e40af !important;
 }
 
 .tab-popup-header:active {
@@ -8931,10 +9006,10 @@ body:not(.is-mobile-view) #songMapCircleOfFifthsBtn {
     border: none;
     font-size: 1.3rem;
     cursor: pointer;
-    color: #64748b;
+    color: #475569;
     line-height: 1;
     padding: 0 2px;
-    opacity: 0.6;
+    opacity: 0.75;
     transition: opacity 0.2s;
     flex-shrink: 0;
     margin-left: 4px;

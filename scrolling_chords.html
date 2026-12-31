@@ -22,7 +22,7 @@
     <meta name="apple-mobile-web-app-title" content="ChordBook">
     <meta name="supported-color-schemes" content="light">
     <meta name="forced-colors" content="none">
-    <link rel="stylesheet" href="scrolling.css?v=3.458">
+    <link rel="stylesheet" href="scrolling.css?v=3.462">
     <link rel="stylesheet" href="scrolling_mobile.css?v=3.457">
 
 </head>
@@ -1049,9 +1049,9 @@
                     <label style="font-size: 0.78rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 4px;">Label (optional)</label>
                     <input id="tabEditorLabel" type="text" placeholder="e.g. Intro riff, Bridge solo..." style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.88rem; font-family: inherit; color: #1e293b; outline: none; box-sizing: border-box; background: #f8fafc;">
                 </div>
-                <div style="width: 100px;">
+                <div style="width: 112px;">
                     <label style="font-size: 0.78rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 4px;">Bars Duration</label>
-                    <input id="tabEditorBarsInput" type="number" min="1" max="99" value="4" style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.88rem; font-family: inherit; color: #1e293b; outline: none; box-sizing: border-box; background: #f8fafc; text-align: center;">
+                    <input id="tabEditorBarsInput" type="text" inputmode="decimal" value="4" title="Number of bars to display (half bars allowed, e.g. 3.5 or 3,5)" style="width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.88rem; font-family: inherit; color: #1e293b; outline: none; box-sizing: border-box; background: #f8fafc; text-align: center;">
                 </div>
             </div>
             <div style="margin-bottom: 12px;">
@@ -1070,12 +1070,12 @@
     <div id="tabViewPopup" class="tab-popup-window hidden">
         <div class="tab-popup-header" id="tabViewPopupHeader">
             <span class="tab-popup-title" id="tabViewPopupTitle">🎸 TAB</span>
-            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
-                <span style="font-size: 0.72rem; color: rgba(255,255,255,0.8); white-space: nowrap;">Display for:</span>
-                <input id="tabViewBarsInput" type="number" min="1" max="99" value="4" title="Number of bars to display" style="width: 40px; padding: 2px 5px; border: 1px solid rgba(255,255,255,0.4); border-radius: 5px; font-size: 0.82rem; font-family: inherit; color: #ffffff; background: rgba(255,255,255,0.15); text-align: center; outline: none;">
-                <span style="font-size: 0.72rem; color: rgba(255,255,255,0.8);">bars</span>
+            <div class="tab-popup-bars-pill" style="display: flex; align-items: center; gap: 6px; margin-left: auto; background: #ffffff; border: 1px solid #93c5fd; border-radius: 6px; padding: 3px 8px; box-shadow: 0 1px 2px rgba(29, 78, 216, 0.08);">
+                <span style="font-size: 0.74rem; font-weight: 700; color: #1e3a8a; white-space: nowrap;">Display for:</span>
+                <input id="tabViewBarsInput" class="tab-popup-bars-input" type="text" inputmode="decimal" value="4" title="Number of bars to display (half bars allowed, e.g. 3.5 or 3,5)" style="width: 44px; padding: 2px 5px; border: 1.5px solid #2563eb; border-radius: 5px; font-size: 0.84rem; font-weight: 800; font-family: inherit; color: #1d4ed8; background: #eff6ff; text-align: center; outline: none;">
+                <span style="font-size: 0.74rem; font-weight: 700; color: #1e3a8a; white-space: nowrap;">bars</span>
             </div>
-            <button id="editTabPopupBtn" title="Edit this tab" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 5px; color: #ffffff; font-size: 0.72rem; font-weight: 700; padding: 2px 6px; cursor: pointer; margin-left: 6px; display: inline-flex; align-items: center; gap: 2px;">✏️ Edit</button>
+            <button id="editTabPopupBtn" class="tab-popup-edit-btn" title="Edit this tab" style="background: #1d4ed8; border: 1px solid #1e40af; border-radius: 6px; color: #ffffff; font-size: 0.74rem; font-weight: 700; padding: 4px 9px; cursor: pointer; margin-left: 6px; display: inline-flex; align-items: center; gap: 3px;">✏️ Edit</button>
             <button class="tab-popup-close" id="closeTabViewPopupBtn" title="Close tab popup">&times;</button>
         </div>
         <div class="tab-popup-body">
@@ -1154,7 +1154,7 @@
             <script src="js/data/UkuleleChordDatabase.js?v=3.445" defer></script>
             <script src="js/ui/ChordFinderModal.js?v=3.445" defer></script>
             <script src="js/ui/ChordProgressionEditor.js?v=3.445" defer></script>
-            <script src="js/scrolling_chords.js?v=3.458" defer></script>
+            <script src="js/scrolling_chords.js?v=3.462" defer></script>
 </body>
 </html>
 

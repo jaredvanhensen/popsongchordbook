@@ -204,9 +204,13 @@ let isTeacherMode = false;
 let timelineTabs = []; // Array of { id, startTime, bars, content, section, label }
 let currentEditingTabId = null; // null = new tab, string = existing tab being edited
 let isDraggingTabMarker = false;
+let dragTabMarkerMode = 'move'; // 'move' | 'resize-left' | 'resize-right'
 let dragTabMarkerId = null;
+let dragTabMarkerEl = null;
 let dragTabMarkerPointerStartX = 0;
 let dragTabMarkerStartTime = 0;
+let dragTabMarkerStartBars = 4;
+let dragTabMarkerMoved = false;
 let tabPopupClosedById = null; // If user closes popup, remember which tab was closed
 let tabPopupPosition = { left: null, top: null }; // Remember dragged popup position
 
@@ -11190,8 +11194,39 @@ function updateTabButtonVisibility() {
 // ==========================================
 
 /**
- * Renders "TAB" pin markers on the tabTrack for each saved tab.
- * Each pin is draggable to adjust the startTime.
+ * Formats a section slug for display (e.g. "solo" → "Solo", "preChorus" → "Pre-Chorus").
+ */
+function formatTabSectionName(section) {
+    const raw = String(section || '').trim();
+    if (!raw) return '';
+    if (raw.toLowerCase() === 'prechorus') return 'Pre-Chorus';
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+/**
+ * Formats the text displayed inside a TAB Tube marker on the timeline.
+ */
+function formatTabMarkerLabel(tab, widthPx) {
+    const bars = parseTabBars(tab.bars);
+    const barsText = `${bars} ${bars === 1 ? 'bar' : 'bars'}`;
+    if (widthPx < 72) return 'TAB';
+
+    const customLabel = (tab.label || '').trim();
+    const sectionName = formatTabSectionName(tab.section);
+    const name = customLabel || sectionName;
+
+    if (name) {
+        if (widthPx < 180) return `TAB: ${name}`;
+        return `TAB: ${name} · ${barsText}`;
+    }
+
+    if (widthPx < 140) return `TAB · ${bars}`;
+    return `TAB · ${barsText}`;
+}
+
+/**
+ * Renders full-duration draggable & resizable "TAB Tube" markers on the tabTrack.
+ * Drag the body to reposition startTime, or drag either edge handle to resize in 0.5-bar steps.
  */
 function renderTabMarkers() {
     const tabTrack = document.getElementById('tabTrack');
@@ -11200,30 +11235,71 @@ function renderTabMarkers() {
     if (!timelineTabs || timelineTabs.length === 0) return;
 
     const pps = (typeof PIXELS_PER_SECOND === 'number' && isFinite(PIXELS_PER_SECOND)) ? PIXELS_PER_SECOND : 100;
+    const barSeconds = beatsPerBar * secondsPerBeat;
 
     timelineTabs.forEach(tab => {
-        const el = document.createElement('div');
-        el.className = 'marker tab-marker';
-        el.style.left = `${Math.round(tab.startTime * pps)}px`;
-        el.dataset.tabId = tab.id;
-        el.title = (tab.label || 'Guitar Tab') + ' — drag to reposition';
+        const bars = parseTabBars(tab.bars);
+        const startX = Math.round(tab.startTime * pps);
+        const widthPx = Math.max(44, Math.round(bars * barSeconds * pps));
 
-        // Drag to reposition startTime
-        el.addEventListener('pointerdown', (e) => {
+        const el = document.createElement('div');
+        el.className = 'marker tab-marker' + (widthPx < 72 ? ' is-compact' : '');
+        el.style.left = `${startX}px`;
+        el.style.width = `${widthPx}px`;
+        el.dataset.tabId = tab.id;
+        el.title = `${tab.label || 'Guitar Tab'} (${bars} ${bars === 1 ? 'bar' : 'bars'}) — drag bar to move, drag edges to resize, click to edit`;
+
+        const leftHandle = document.createElement('div');
+        leftHandle.className = 'tab-resize-handle left';
+        leftHandle.title = 'Drag to adjust start & duration (0.5-bar steps)';
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'tab-marker-label';
+        labelEl.textContent = formatTabMarkerLabel(tab, widthPx);
+
+        const rightHandle = document.createElement('div');
+        rightHandle.className = 'tab-resize-handle right';
+        rightHandle.title = 'Drag to resize duration (0.5-bar steps)';
+
+        el.appendChild(leftHandle);
+        el.appendChild(labelEl);
+        el.appendChild(rightHandle);
+
+        const beginInteraction = (e, mode) => {
+            if (e.button !== undefined && e.button !== 0) return;
             e.stopPropagation();
+            e.preventDefault();
             if (isPlaying) pause();
             isDraggingTabMarker = true;
+            dragTabMarkerMode = mode;
             dragTabMarkerId = tab.id;
+            dragTabMarkerEl = el;
             dragTabMarkerPointerStartX = e.clientX;
             dragTabMarkerStartTime = tab.startTime;
-            el.style.cursor = 'grabbing';
-            el.setPointerCapture(e.pointerId);
-        });
+            dragTabMarkerStartBars = bars;
+            dragTabMarkerMoved = false;
+            el.classList.add('is-interacting');
+            if (mode === 'move') {
+                el.style.cursor = 'grabbing';
+            } else {
+                el.classList.add('is-resizing');
+            }
+            if (el.setPointerCapture) {
+                try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+        };
 
-        // Click to open editor
+        leftHandle.addEventListener('pointerdown', (e) => beginInteraction(e, 'resize-left'));
+        rightHandle.addEventListener('pointerdown', (e) => beginInteraction(e, 'resize-right'));
+        el.addEventListener('pointerdown', (e) => beginInteraction(e, 'move'));
+
+        // Click (without drag/resize) opens editor
         el.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (isDraggingTabMarker) return;
+            if (dragTabMarkerMoved) {
+                dragTabMarkerMoved = false;
+                return;
+            }
             openTabEditor(tab.id);
         });
 
@@ -11231,11 +11307,19 @@ function renderTabMarkers() {
     });
 }
 
-/**
- * Computes the end time of a tab based on its startTime and bars count.
- */
+function parseTabBars(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+        if (value <= 0) return 4;
+        return Math.max(0.5, Math.min(99, Math.round(value * 100) / 100));
+    }
+    const normalized = String(value ?? '').trim().replace(',', '.');
+    const parsed = parseFloat(normalized);
+    if (!Number.isFinite(parsed) || parsed <= 0) return 4;
+    return Math.max(0.5, Math.min(99, Math.round(parsed * 100) / 100));
+}
+
 function getTabEndTime(tab) {
-    const bars = tab.bars || 4;
+    const bars = parseTabBars(tab.bars);
     return tab.startTime + (bars * beatsPerBar * secondsPerBeat);
 }
 
@@ -11258,7 +11342,7 @@ function showTabPopup(tab) {
     contentEl.textContent = tab.content || '';
 
     // Set bars input value
-    if (barsInput) barsInput.value = tab.bars || 4;
+    if (barsInput) barsInput.value = parseTabBars(tab.bars);
 
     // Restore position if the popup was previously dragged
     if (tabPopupPosition.left !== null) {
@@ -11378,7 +11462,7 @@ function openTabEditor(tabId) {
         if (!tab) return;
         if (labelInput) labelInput.value = tab.label || '';
         contentArea.value = tab.content || '';
-        if (barsInput) barsInput.value = tab.bars || 4;
+        if (barsInput) barsInput.value = parseTabBars(tab.bars);
         if (deleteBtn) deleteBtn.style.display = 'block';
     }
 
@@ -11435,7 +11519,7 @@ function saveTab(sectionHint) {
 
     const label = labelInput ? (labelInput.value || '').trim() : '';
     // Bars: use the editor's bars input if available, else default 4
-    const bars = barsInput ? (parseInt(barsInput.value) || 4) : 4;
+    const bars = barsInput ? parseTabBars(barsInput.value) : 4;
 
     if (currentEditingTabId === null) {
         // Create new tab at current playhead
@@ -11451,6 +11535,11 @@ function saveTab(sectionHint) {
             section: section
         };
         timelineTabs.push(newTab);
+        // Immediately show the popup if playhead is within the new tab (even when paused)
+        const _curTime = isPlaying ? (performance.now() - startTime) / 1000 : pauseTime;
+        if (_curTime >= newTab.startTime && _curTime < getTabEndTime(newTab)) {
+            showTabPopup(newTab);
+        }
         // Auto-show the popup so the user can adjust bars count immediately
         tabPopupClosedById = null;
     } else {
@@ -11461,6 +11550,10 @@ function saveTab(sectionHint) {
             tab.label = label;
             tab.bars = bars;
             tab.section = sectionHint || getSectionAtTime(tab.startTime);
+            const _popup = document.getElementById('tabViewPopup');
+            if (_popup && !_popup.classList.contains('hidden') && _popup.dataset.tabId === tab.id) {
+                showTabPopup(tab);
+            }
         }
     }
 
@@ -11529,7 +11622,44 @@ function setupTabButtonLogic() {
         });
     }
 
-    // Bars display in popup header → update tab.bars live when changed
+    // Step helper for half-bar ArrowUp/ArrowDown adjustments
+    const stepBarsInput = (inputEl, delta) => {
+        const current = parseTabBars(inputEl.value);
+        const next = Math.max(0.5, Math.min(99, Math.round((current + delta) * 2) / 2));
+        inputEl.value = next;
+        return next;
+    };
+
+    if (barsInput) {
+        barsInput.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepBarsInput(barsInput, 0.5);
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepBarsInput(barsInput, -0.5);
+            }
+        });
+    }
+
+    if (barsDisplay) {
+        barsDisplay.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                barsDisplay.blur();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepBarsInput(barsDisplay, 0.5);
+                barsDisplay.dispatchEvent(new Event('change'));
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepBarsInput(barsDisplay, -0.5);
+                barsDisplay.dispatchEvent(new Event('change'));
+            }
+        });
+    }
+
+    // Bars display in popup header → update tab.bars live when changed (supports decimals like 3.5 or 3,5)
     if (barsDisplay) {
         barsDisplay.addEventListener('change', () => {
             const popup = document.getElementById('tabViewPopup');
@@ -11537,9 +11667,10 @@ function setupTabButtonLogic() {
             const tabId = popup.dataset.tabId;
             const tab = timelineTabs.find(t => t.id === tabId);
             if (tab) {
-                tab.bars = Math.max(1, Math.min(99, parseInt(barsDisplay.value) || 4));
+                tab.bars = parseTabBars(barsDisplay.value);
                 barsDisplay.value = tab.bars;
                 saveTimelineTabsToParent();
+                renderTabMarkers();
             }
         });
     }
@@ -11551,34 +11682,86 @@ function setupTabButtonLogic() {
         });
     }
 
-    // Drag markers on pointer move / up
+    // Drag / resize TAB Tube markers on pointer move / up
     window.addEventListener('pointermove', (e) => {
         if (!isDraggingTabMarker || !dragTabMarkerId) return;
         const pps = (typeof PIXELS_PER_SECOND === 'number' && isFinite(PIXELS_PER_SECOND)) ? PIXELS_PER_SECOND : 100;
+        const barSeconds = beatsPerBar * secondsPerBeat;
         const dx = e.clientX - dragTabMarkerPointerStartX;
+        if (Math.abs(dx) > 4) dragTabMarkerMoved = true;
+
         const timeDelta = dx / pps;
         const tab = timelineTabs.find(t => t.id === dragTabMarkerId);
-        if (tab) {
-            tab.startTime = Math.max(0, parseFloat((dragTabMarkerStartTime + timeDelta).toFixed(3)));
-        }
-        renderTabMarkers();
+        if (!tab) return;
 
-    // Render per-line draggable lyric markers when in Lyric Edit Mode
-    renderLyricLineMarkers();
+        if (dragTabMarkerMode === 'move') {
+            tab.startTime = Math.max(0, parseFloat((dragTabMarkerStartTime + timeDelta).toFixed(3)));
+        } else if (dragTabMarkerMode === 'resize-right' && barSeconds > 0) {
+            const rawBars = dragTabMarkerStartBars + (timeDelta / barSeconds);
+            const snapped = Math.round(rawBars * 2) / 2;
+            tab.bars = Math.max(0.5, Math.min(99, snapped));
+        } else if (dragTabMarkerMode === 'resize-left' && barSeconds > 0) {
+            const endTime = dragTabMarkerStartTime + (dragTabMarkerStartBars * barSeconds);
+            const rawDeltaBars = timeDelta / barSeconds;
+            const snappedDeltaBars = Math.round(rawDeltaBars * 2) / 2;
+            const candidateBars = Math.max(0.5, Math.min(99, dragTabMarkerStartBars - snappedDeltaBars));
+            const candidateStart = endTime - (candidateBars * barSeconds);
+            if (candidateStart >= 0) {
+                tab.bars = candidateBars;
+                tab.startTime = parseFloat(candidateStart.toFixed(3));
+            } else {
+                const maxBarsFromZero = Math.floor((endTime / barSeconds) * 2) / 2;
+                tab.bars = Math.max(0.5, Math.min(99, maxBarsFromZero));
+                tab.startTime = Math.max(0, parseFloat((endTime - (tab.bars * barSeconds)).toFixed(3)));
+            }
+        }
+
+        // Update element directly in-place for smooth dragging without dropping pointer capture
+        if (dragTabMarkerEl) {
+            const curBars = parseTabBars(tab.bars);
+            const startX = Math.round(tab.startTime * pps);
+            const widthPx = Math.max(44, Math.round(curBars * barSeconds * pps));
+            dragTabMarkerEl.style.left = `${startX}px`;
+            dragTabMarkerEl.style.width = `${widthPx}px`;
+            dragTabMarkerEl.classList.toggle('is-compact', widthPx < 72);
+            const labelEl = dragTabMarkerEl.querySelector('.tab-marker-label');
+            if (labelEl) labelEl.textContent = formatTabMarkerLabel(tab, widthPx);
+            dragTabMarkerEl.title = `${tab.label || 'Guitar Tab'} (${curBars} ${curBars === 1 ? 'bar' : 'bars'}) — drag bar to move, drag edges to resize, click to edit`;
+        }
+
+        // Keep open popup's "Display for X bars" input in sync while resizing
+        if (dragTabMarkerMode !== 'move') {
+            const popup = document.getElementById('tabViewPopup');
+            if (popup && !popup.classList.contains('hidden') && popup.dataset.tabId === tab.id) {
+                const barsInputEl = document.getElementById('tabViewBarsInput');
+                if (barsInputEl) barsInputEl.value = parseTabBars(tab.bars);
+            }
+        }
     });
 
     window.addEventListener('pointerup', (e) => {
         if (!isDraggingTabMarker) return;
+        const finishedId = dragTabMarkerId;
+        const finishedEl = dragTabMarkerEl;
+        const didMove = dragTabMarkerMoved;
         isDraggingTabMarker = false;
-        const tab = timelineTabs.find(t => t.id === dragTabMarkerId);
-        if (tab) {
-            tab.section = getSectionAtTime(tab.startTime);
-        }
-        const el = document.querySelector(`.tab-marker[data-tab-id="${dragTabMarkerId}"]`);
-        if (el) el.style.cursor = 'grab';
+        dragTabMarkerMode = 'move';
         dragTabMarkerId = null;
-        saveTimelineTabsToParent();
-        renderStaticElements();
+        dragTabMarkerEl = null;
+
+        if (finishedEl) {
+            finishedEl.classList.remove('is-interacting', 'is-resizing');
+            finishedEl.style.cursor = 'grab';
+        }
+
+        if (didMove) {
+            const tab = timelineTabs.find(t => t.id === finishedId);
+            if (tab) {
+                tab.section = getSectionAtTime(tab.startTime);
+            }
+            saveTimelineTabsToParent();
+            renderStaticElements();
+        }
     });
 
     // Set up the drag behaviour for the popup window
